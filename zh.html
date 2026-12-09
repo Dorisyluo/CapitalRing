@@ -240,7 +240,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
   </div>
   <div class="ver">6 家公司 · 40 周期 · 约 20 分钟一局</div>
 </div></div>
-<div class="ov" id="ov"><div class="card pnl"><div class="ban disp" id="cB"></div><h3 class="disp" id="cT"></h3><div class="bd" id="cD"></div><button class="tb gold disp" id="cBtn"></button></div></div>
+<div class="ov" id="ov"><div class="card pnl"><div class="ban disp" id="cB"></div><h3 class="disp" id="cT"></h3><div class="bd" id="cD"></div><div class="cbs" id="cBtns"></div></div></div>
 
 <style>
 /* ===== 去白底：深色磨砂玻璃界面 ===== */
@@ -354,6 +354,18 @@ body:has(#title:not(.off)) #L2{opacity:0}
 .srow .spk{margin-left:auto;align-self:center;flex:none}
 .srow{cursor:pointer;border-radius:12px;transition:background .15s}
 .srow.sel{background:rgba(232,189,92,.1);box-shadow:inset 3px 0 0 #e8bd5c;padding-left:8px;margin-left:-8px}
+
+.mkt .pos{margin:8px 2px 2px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px;color:#d9cfbf;line-height:1.6}
+.mkt .pos.dim{color:#9d9384}.mkt .pos b{color:#f3ead8;font-family:Fredoka,"Noto Sans SC",sans-serif;font-weight:600}
+.up,.mkt .pos .up b{color:var(--upc)!important}.dn,.mkt .pos .dn b{color:var(--dnc)!important}
+
+/* 事件卡：多个选项 */
+.card .cbs{display:grid;gap:10px;margin-top:16px}
+.card .cbs .tb{margin:0;min-height:58px;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 14px;line-height:1.2}
+.card .cbs .tb small{font:500 12.5px "Noto Sans SC",Nunito,sans-serif;opacity:.85}
+.card .cbs .tb.gold{color:#2a2018;border:0;box-shadow:0 4px 0 #a87a2a}
+.card .cbs .tb.ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);box-shadow:0 3px 0 rgba(0,0,0,.35);color:#f3ead8;min-height:48px}
+.card .cbs .tb:disabled{opacity:.45}
 /* 底部按钮：和右上角同一套的深色圆钮 + 暖白线性图标 */
 .dock{gap:14px}
 .dock button{width:66px;height:66px;border-radius:50%;background:rgba(28,36,40,.74);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 20px rgba(10,20,25,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;transition:transform .12s,background .12s}
@@ -398,16 +410,17 @@ const EMB=["M0-10.5l3 6.4 7 .9-5.1 4.8 1.3 6.9L0 6.1l-6.2 3.4 1.3-6.9-5.1-4.8 7-
 const emb=(i,sc=1,fill="#fff")=>`<path d="${EMB[i]}" fill="${fill}" stroke-linejoin="round" transform="scale(${sc})"/>`;
 const embTag=(i,sz=18)=>`<svg viewBox="-14 -14 28 28" width="${sz}" height="${sz}" style="vertical-align:-3px;flex:none"><circle r="13" fill="${COL[i]}" stroke="#3b3029" stroke-width="2"/>${emb(i,.85)}</svg>`;
 const COL=["#d8695a","#e2a04f","#d9bf58","#62ab83","#5c9bcb","#9a82c4"];
-const UPC="#d8695a",DNC="#5aa37f";
+const UPC="#d8695a",DNC="#5aa37f";document.documentElement.style.setProperty("--upc",UPC);document.documentElement.style.setProperty("--dnc",DNC);
 const F=200/12; // 显示用金额倍率：商城价 12 → 200，全部显示为整数
 const K={StartCash:540,ProdPerEmp:.30,MarketPrice:12,Storage:.25,Wear:.035,RepairFull:264,Upgrade:450,Hire:3.6,Fire:3,FireHit:.006,HireGain:.0015,Yield:.05,Impact:.012,Interest:.10,Bank:-300,Intel:78,EventEvery:10,MaxCycles:40};
 let G;const rnd=Math.random;
 const ratioOf=p=>p==="greedy"?.98:p==="cautious"?.85:p==="raider"?.93:.92;
 function newGame(){
   const pers=["steady","greedy","cautious","raider","steady"];for(let i=4;i>0;i--){const j=Math.floor(rnd()*(i+1));[pers[i],pers[j]]=[pers[j],pers[i]]}
-  G={C:[],hold:[...Array(N)].map(()=>Array(N).fill(0)),pool:Array(N).fill(0),cycle:1,mm:1,wage:.54,infl:.006,news:[],rep:null,over:false,win:false,why:"",intel:Array(N).fill(false),ev:"",evd:"",evSerial:0,hist:[...Array(N)].map(()=>[])};
+  G={C:[],hold:[...Array(N)].map(()=>Array(N).fill(0)),pool:Array(N).fill(0),cycle:1,mm:1,wage:.54,infl:.006,news:[],rep:null,over:false,win:false,why:"",intel:Array(N).fill(false),ev:"",evd:"",evSerial:0,hist:[...Array(N)].map(()=>[]),k:[...Array(N)].map(()=>[]),cur:[],cost:Array(N).fill(0),divs:Array(N).fill(0)};
   for(let i=0;i<N;i++){const p=i?pers[i-1]:"player";G.C.push({id:i,alive:true,cash:K.StartCash,emp:100,equip:1,tech:1,goods:24,plan:24,lastPlan:24,lastProd:24,lastSold:0,price:Math.round(K.MarketPrice*ratioOf(p)*F)/F,px:0,neg:0,ctrl:-1,pers:p,ratio:ratioOf(p),capMod:1,death:-1,dAvg:0,manual:i===0});G.hold[i][i]=SH}
   for(const c of G.C){c.px=fair(c);G.hist[c.id].push(c.px)}
+  G.cur=G.C.map(c=>({o:c.px,h:c.px,l:c.px,v:0}));G.nextEv={c:2,t:14};
   add("Info","开局：六家公司各 100 名员工，设备全新。股市在第一次结算后开放。");
 }
 const up=i=>(i+N-1)%N,down=i=>(i+1)%N,mkt=()=>K.MarketPrice*G.mm,unlocked=()=>G.cycle>=2,L=c=>"公司 "+LET[c.id];
@@ -439,9 +452,12 @@ function checkEnd(){
 }
 function buy(b,t,n){if(!unlocked())return"股市尚未开放";const B=G.C[b],T=G.C[t];if(!B.alive||!T.alive)return"公司已破产";
   let k=0,s=0;while(k<n&&G.pool[t]>0&&B.cash>=T.px){B.cash-=T.px;s+=T.px;G.pool[t]--;G.hold[b][t]++;k++;T.px*=1+K.Impact}
+  if(k){const cu=G.cur[t];cu.v+=k;cu.h=Math.max(cu.h,T.px);if(b===P)G.cost[t]+=s}
   if(!k)return G.pool[t]<=0?"流通池里没有 "+LET[t]+" 的股票":"现金不足";recontrol();return"买入 "+LET[t]+" "+k+" 股，花费 "+f0(s)}
 function sell(s,t,n){if(!unlocked())return"股市尚未开放";const S=G.C[s],T=G.C[t];if(!S.alive)return"公司已破产";if(!T.alive)return LET[t]+" 已破产，股票作废";
+  const had=G.hold[s][t];
   let k=0,g=0;while(k<n&&G.hold[s][t]>0){S.cash+=T.px;g+=T.px;G.hold[s][t]--;G.pool[t]++;k++;T.px*=1-K.Impact}
+  if(k){const cu=G.cur[t];cu.v+=k;cu.l=Math.min(cu.l,T.px);if(s===P&&had)G.cost[t]*=Math.max(0,1-k/had)}
   if(!k)return"没有可卖的股票";add("Dump","市场消息："+L(T)+" 的股票遭抛售 "+k+" 股，股价 "+f0(T.px));recontrol();return"卖出 "+LET[t]+" "+k+" 股，收入 "+f0(g)}
 function hire(id,n){const c=G.C[id];n=Math.min(n,250-c.emp);if(n<=0)return"员工已达上限";if(c.cash<n*K.Hire)return"现金不足";c.cash-=n*K.Hire;c.emp+=n;c.px*=1+K.HireGain*n;return LET[id]+" 招聘 "+n+" 人"}
 function fire(id,n){const c=G.C[id];n=Math.min(n,c.emp-10);if(n<=0)return"员工不能再少了";c.cash-=n*K.Fire;c.emp-=n;c.px*=Math.max(.3,1-K.FireHit*n);add("Warning",L(c)+" 裁员 "+n+" 人，股价下挫至 "+f0(c.px));return LET[id]+" 裁员 "+n+" 人"}
@@ -486,37 +502,79 @@ function settle(){
     c.equip=Math.max(0,c.equip-K.Wear*(.3+.7*Math.min(1,prod[c.id]/cp)));r.wages=c.emp*G.wage;c.cash-=r.wages;r.stor=c.goods*K.Storage;c.cash-=r.stor;if(c.cash<0){r.int=-c.cash*K.Interest;c.cash-=r.int}
     c.lastProd=prod[c.id];c.lastSold=r.sold}
   for(const c of G.C)if(c.alive&&c.id!==P&&c.ctrl!==P&&c.cash<0)aiStock(c.id);
-  for(const t of G.C){if(!t.alive)continue;const per=t.px*K.Yield;for(let h=0;h<N;h++){if(!G.C[h].alive||!G.hold[h][t.id])continue;const d=per*G.hold[h][t.id];G.C[h].cash+=d;R[h].div+=d}}
+  for(const t of G.C){if(!t.alive)continue;const per=t.px*K.Yield;for(let h=0;h<N;h++){if(!G.C[h].alive||!G.hold[h][t.id])continue;const d=per*G.hold[h][t.id];G.C[h].cash+=d;R[h].div+=d;if(h===P)G.divs[t.id]+=d}}
   for(const c of G.C){if(!c.alive)continue;c.px=Math.max(.3,(c.px+.3*(fair(c)-c.px))*(1+(rnd()-.5)*.05))}
   for(const c of G.C){if(!c.alive)continue;R[c.id].after=c.cash;c.lastProfit=c.cash-R[c.id].before;c.neg=c.cash<0?c.neg+1:0}
   for(const c of G.C)if(c.alive&&(c.cash<K.Bank||c.neg>=2))bankrupt(c.id);
-  G.rep=R[P];G.wage*=1+G.infl;for(const c of G.C){c.capMod=1;G.hist[c.id].push(c.alive?c.px:0)}
+  G.rep=R[P];G.wage*=1+G.infl;for(const c of G.C){c.capMod=1;G.hist[c.id].push(c.alive?c.px:0);const cu=G.cur[c.id];if(c.alive&&cu){G.k[c.id].push({o:cu.o,h:Math.max(cu.h,c.px),l:Math.min(cu.l,c.px),c:c.px,v:cu.v});G.cur[c.id]={o:c.px,h:c.px,l:c.px,v:0}}}
   G.mm=1;G.intel.fill(false);G.ev="";G.evd="";G.evT=-1;G.cycle++;if(G.cycle===2)add("Good","股市已开放。");
   recontrol();
-  if(!G.over&&G.cycle%K.EventEvery===0&&aliveCount()>0)rollEvent();
   return R[P];
 }
 function bankrupt(i){const c=G.C[i];c.alive=false;c.death=G.cycle;add("Bankrupt",L(c)+" 破产了！"+c.emp+" 名员工失业，它的股票作废。");
-  for(let t=0;t<N;t++){if(t===i||!G.hold[i][t]||!G.C[t].alive){G.hold[i][t]=0;continue}const n=G.hold[i][t];G.hold[i][t]=0;G.pool[t]+=n;G.C[t].px*=Math.pow(1-K.Impact,n);add("Dump","清算抛售："+L(G.C[t])+" 的股票被抛出 "+n+" 股，股价 "+f0(G.C[t].px))}
-  for(let h=0;h<N;h++)G.hold[h][i]=0;G.pool[i]=0;c.px=0;c.emp=0;c.goods=0;c.ctrl=-1;
+  for(let t=0;t<N;t++){if(t===i||!G.hold[i][t]||!G.C[t].alive){G.hold[i][t]=0;continue}const n=G.hold[i][t];G.hold[i][t]=0;G.pool[t]+=n;G.C[t].px*=Math.pow(1-K.Impact,n);if(G.cur[t]){G.cur[t].v+=n;G.cur[t].l=Math.min(G.cur[t].l,G.C[t].px)}add("Dump","清算抛售："+L(G.C[t])+" 的股票被抛出 "+n+" 股，股价 "+f0(G.C[t].px))}
+  for(let h=0;h<N;h++)G.hold[h][i]=0;G.pool[i]=0;G.cost[i]=0;c.px=0;c.emp=0;c.goods=0;c.ctrl=-1;
   if(i===P){G.over=true;G.win=false;G.why="现金崩盘，公司 A 破产了。"}}
-function rollEvent(){
-  G.evSerial++;const al=G.C.filter(c=>c.alive);const c=al[Math.floor(rnd()*al.length)],w=L(c),all=f=>G.C.forEach(x=>{if(x.alive)f(x)});
-  const E=[()=>{c.capMod=0;c.equip=Math.max(0,c.equip-.3);c.px*=.8;return["工厂火灾",w+" 的厂房起火，本周期停产，设备损毁 30%，股价 -20%。"]},
-    ()=>{c.capMod=.4;c.px*=.9;return["工人罢工",w+" 工人罢工，本周期产能只剩 40%，股价 -10%。"]},
-    ()=>{G.mm=1.5;return["物流瘫痪","商城原料价格本周期上涨 50%。靠上家供货的公司占了大便宜。"]},
-    ()=>{G.mm=.7;return["原料过剩","商城原料价格本周期降到 7 折。上家的报价优势消失了。"]},
-    ()=>{all(x=>x.px*=1.15);return["牛市","所有股票上涨 15%。"]},
-    ()=>{all(x=>x.px*=.8);return["股灾","所有股票下跌 20%。抄底的好时机？"]},
-    ()=>{c.px*=.7;return["丑闻",w+" 高管丑闻曝光，股价 -30%。"]},
-    ()=>{c.cash+=300;c.px*=1.08;return["政府补贴",w+" 获得 5,000 补贴，股价 +8%。"]},
-    ()=>{if(c.cash>0)c.cash*=.85;c.px*=.92;return["税务稽查",w+" 被查，补缴 15% 现金，股价 -8%。"]},
-    ()=>{c.tech*=1.2;c.px*=1.15;return["技术突破",w+" 工艺突破，产能永久 +20%，股价 +15%。"]},
-    ()=>{c.emp=Math.max(10,c.emp-15);c.px*=.9;return["人才流失",w+" 15 名骨干跳槽，股价 -10%。"]},
-    ()=>{c.px*=1.25;return["并购传闻",w+" 传出被收购的消息，股价 +25%。"]},
-    ()=>{G.wage*=1.1;return["最低工资上调","所有公司工资永久上涨 10%。"]},
-    ()=>{all(x=>x.equip=Math.max(0,x.equip-.2));return["设备老化","所有公司的设备状态 -20%。"]}];
-  const ei=Math.floor(rnd()*E.length);const[t,d]=E[ei]();G.ev=t;G.evd=d;G.evT=[0,1,6,7,8,9,10,11].includes(ei)?c.id:-1;add("Event","【事件】"+t+"："+d);
+// ===== 事件：大约每 3 个周期在周期中途来一次。自家出事可以花钱应对，对手出事是你的机会，AI 也会应对 =====
+// 金额都是内部单位，显示时 ×F。fix：受害方花钱减损；hit：别人花钱落井下石；dip：价格下跌，可以去股市抄底
+const EVD={
+  fire:{n:"工厂火灾",w:1,one:1,d:w=>w+" 的厂房起火：本周期停产，设备损毁 30%，股价 -20%。",
+    base:c=>{c.capMod=0;c.equip=Math.max(0,c.equip-.3);c.px*=.8},dip:1,
+    fix:{t:"紧急抢修",cost:c=>5*c.px,e:"本周期保住 60% 产能，设备只损 10%，股价只跌 8%",do:c=>{c.capMod=.6;c.equip=Math.min(1,c.equip+.2);c.px*=.92/.8}}},
+  strike:{n:"工人罢工",w:1,one:1,d:w=>w+" 工人罢工：本周期产能只剩 40%，股价 -10%。",
+    base:c=>{c.capMod=.4;c.px*=.9},dip:1,
+    fix:{t:"加薪谈判",cost:c=>c.emp*.6,e:"本周期保住 85% 产能，股价只跌 2%",do:c=>{c.capMod=.85;c.px*=.98/.9}},
+    hit:{t:"高薪挖走 10 名工人",cost:()=>45,e:"对方少 10 人，你多 10 人",ea:"挖走了你 10 名工人",do:(c,me)=>{const n=Math.min(10,c.emp-10,250-me.emp);if(n>0){c.emp-=n;me.emp+=n}}}},
+  scandal:{n:"丑闻",w:1.2,one:1,d:w=>w+" 高管丑闻曝光，股价 -30%。",
+    base:c=>{c.px*=.7},dip:1,
+    fix:{t:"花钱公关压下去",cost:c=>3.5*c.px,e:"股价只跌 5%",do:c=>{c.px*=.95/.7}},
+    hit:{t:"匿名爆料，再推一把",cost:c=>2.5*c.px,e:"股价再跌 15%",ea:"匿名爆料，你的股价再跌 15%",do:c=>{c.px*=.85}}},
+  audit:{n:"税务稽查",w:1,one:1,d:w=>w+" 被查，补缴 15% 现金，股价 -8%。",
+    base:c=>{if(c.cash>0)c.cash*=.85;c.px*=.92},
+    fix:{t:"请律师",cost:c=>Math.max(15,c.cash*.05),e:"只补缴 5%，股价只跌 3%",do:(c,_,pre)=>{if(pre>0)c.cash+=pre*.1;c.px*=.97/.92}},
+    hit:{t:"向税务局举报",cost:()=>30,e:"对方再补缴 10% 现金",ea:"举报你偷税，你再补缴 10% 现金",do:c=>{if(c.cash>0)c.cash*=.9}}},
+  drain:{n:"人才流失",w:1,one:1,d:w=>w+" 15 名骨干跳槽，股价 -10%。",
+    base:c=>{c.emp=Math.max(10,c.emp-15);c.px*=.9},
+    fix:{t:"加薪留人",cost:()=>45,e:"只走 3 人，股价只跌 2%",do:c=>{c.emp+=12;c.px*=.98/.9}},
+    hit:{t:"把这 15 人挖过来",cost:()=>45,e:"你多 15 名员工，比自己招便宜",ea:"把你流失的 15 人挖走了",do:(c,me)=>{me.emp=Math.min(250,me.emp+15)}}},
+  rumor:{n:"并购传闻",w:.8,one:1,d:w=>w+" 传出被收购的消息，股价 +25%。",
+    base:c=>{c.px*=1.25},
+    hit:{t:"放风说是假消息",cost:()=>30,e:"涨幅收回到 +5%",ea:"放风说是假消息，你的涨幅收回到 +5%",do:c=>{c.px*=1.05/1.25}}},
+  subsidy:{n:"政府补贴",w:.8,one:1,good:1,d:w=>w+" 获得 5,000 补贴，股价 +8%。",base:c=>{c.cash+=300;c.px*=1.08}},
+  tech:{n:"技术突破",w:.8,one:1,good:1,d:w=>w+" 工艺突破，产能永久 +20%，股价 +15%。",base:c=>{c.tech*=1.2;c.px*=1.15}},
+  jam:{n:"物流瘫痪",w:.6,d:()=>"商城原料价格本周期上涨 50%。靠上家供货的公司占了大便宜。",base:()=>{G.mm=1.5}},
+  glut:{n:"原料过剩",w:.6,d:()=>"商城原料价格本周期降到 7 折。上家的报价优势消失了。",base:()=>{G.mm=.7}},
+  bull:{n:"牛市",w:.5,d:()=>"所有股票上涨 15%。",base:()=>G.C.forEach(x=>{if(x.alive)x.px*=1.15})},
+  crash:{n:"股灾",w:.5,mkt:1,d:()=>"所有股票下跌 20%。抄底的好时机？",base:()=>G.C.forEach(x=>{if(x.alive)x.px*=.8})},
+  wage:{n:"最低工资上调",w:.4,d:()=>"所有公司工资永久上涨 10%。",base:()=>{G.wage*=1.1}},
+  wear:{n:"设备老化",w:.4,d:()=>"所有公司的设备状态 -20%。",base:()=>G.C.forEach(x=>{if(x.alive)x.equip=Math.max(0,x.equip-.2)})}};
+const evCost=(o,c)=>Math.round(o.cost(c)*F)/F;
+function schedEv(){G.nextEv={c:G.cycle+2+Math.floor(rnd()*3),t:6+rnd()*16}}
+function rollEvent(fk,ft){
+  G.evSerial++;schedEv();const keys=Object.keys(EVD),tot=keys.reduce((a,k)=>a+EVD[k].w,0);let r=rnd()*tot,key=keys[0];for(const k of keys){r-=EVD[k].w;if(r<=0){key=k;break}}if(fk)key=fk;
+  const E=EVD[key],al=G.C.filter(c=>c.alive);
+  // 带目标的事件：你自己被点中的概率略高一点，让你更常有事可做
+  let c=null;if(E.one){c=ft!=null?G.C[ft]:rnd()<.3&&G.C[P].alive?G.C[P]:al[Math.floor(rnd()*al.length)]}
+  const w=c?L(c):"",pre=c?c.cash:0;if(c)E.base(c);else E.base();
+  G.ev=E.n;G.evd=E.d(w);G.evT=c?c.id:-1;let note=[];
+  const mine=c&&(c.id===P||c.ctrl===P);
+  if(c&&!mine&&E.fix){ // AI 受害方：有钱就大概率花钱应对
+    const k=E.fix.cost(c);if(c.cash>k*3&&rnd()<.65){c.cash-=k;E.fix.do(c,null,pre);note.push(L(c)+" 选择「"+E.fix.t+"」，花了 "+f0(k)+"："+E.fix.e+"。")}}
+  if(mine&&E.hit&&!E.good){ // 激进的对手会落井下石
+    const foes=G.C.filter(x=>x.alive&&x.id!==P&&x.ctrl!==P&&(x.pers==="raider"||x.pers==="greedy")&&x.cash>500);
+    if(foes.length&&rnd()<.5){const f=foes[Math.floor(rnd()*foes.length)],k=E.hit.cost(c);f.cash-=k;E.hit.do(c,f);note.push(L(f)+" 落井下石："+(E.hit.ea||E.hit.e)+"。")}}
+  add("Event","【事件】"+E.n+"："+G.evd+(note.length?" "+note.join(" "):""));
+  if(key==="drain")crowd(c.id,true,4);
+  sfx.alarm();animWorld();dirty=true;
+  const body=G.evd+(note.length?"\n\n"+note.join("\n"):"");const me=G.C[P],btns=[];
+  if(mine&&E.fix){const k=evCost(E.fix,c);btns.push({t:E.fix.t,sub:"花 "+f0(k)+" · "+E.fix.e,dis:me.cash<k,cb:()=>{me.cash-=k;E.fix.do(c,me,pre);add("Good",L(c)+" "+E.fix.t+"："+E.fix.e+"。");toast(E.fix.t+"：成功");sfx.coin();animWorld()}});btns.push({t:"硬扛",sub:"不花钱，承受全部损失",ghost:1})}
+  else if(c&&!mine&&!E.good&&(E.hit||E.dip)){
+    if(E.hit){const k=evCost(E.hit,c);btns.push({t:E.hit.t,sub:"花 "+f0(k)+" · "+E.hit.e,dis:me.cash<k||!me.alive,cb:()=>{me.cash-=k;E.hit.do(c,me);add("Good","你对 "+L(c)+" 出手："+E.hit.t+"，"+E.hit.e+"。");toast(E.hit.t+"：成功");sfx.coin();animWorld()}})}
+    if(E.dip&&unlocked())btns.push({t:"趁低买入",sub:"打开股市看 "+L(c),ghost:1,cb:()=>{chartSel=c.id;openPanel("stock")}});
+    btns.push({t:"观望",ghost:1})}
+  else if(E.mkt&&unlocked())btns.push({t:"去股市抄底",sub:"所有股票都便宜了",cb:()=>{chartSel=-1;openPanel("stock")}},{t:"知道了",ghost:1});
+  else btns.push({t:"知道了"});
+  setTimeout(()=>card("突发事件 · 第 "+G.cycle+" 周期",E.n,body+"\n\n股价影响立刻生效，产量影响算进本周期结算。",btns,null,mine&&!E.good?"#c8604c":E.good?"#4f9474":"#8a6a3a"),250);
 }
 
 // ================= 场景 =================
@@ -574,13 +632,15 @@ function pine(x,y,s=1){const[bx,by]=Pt(x,y,8);return`<g transform="translate(${b
 
 // 每家公司的地块、建筑、标签和路口
 const SITE=[
-  {b:[4.1,-.5],road:[5,1.5],pin:[6.2,.1,61],chim:[4.6,-.1,115],cloud:[4.8,.6]},
-  {b:[7.9,2.2],road:[8.5,3],pin:[8.8,3.0,45],chim:[8.4,2.6,60],cloud:[8.8,3.2]},
-  {b:[7.9,6.0],road:[8.5,7],pin:[8.25,6.75,35],chim:[8.0,6.35,50],cloud:[8.8,6.8]},
-  {b:[3.4,8.4],road:[5,8.5],pin:[5.6,9.0,29],chim:[3.75,8.75,50],cloud:[4.8,9]},
-  {b:[-1.2,6.1],road:[1.5,7],pin:[-.5,6.9,27],chim:[-.6,6.6,40],cloud:[.1,7]},
-  {b:[-1.0,2.2],road:[1.5,3],pin:[.2,3.4,36],chim:[.2,2.8,50],cloud:[.4,3.4]}];
-const CORNERS=[[8.5,1.5],[8.5,8.5],[1.5,8.5],[1.5,1.5]];
+  {b:[4.1,-.8],road:[5.4,1.9],pin:[6.2,-.2,61],chim:[4.6,-.4,115],cloud:[4.8,.3]},
+  {b:[8.0,2.6],road:[10.7,3.9],pin:[8.9,3.4,45],chim:[8.5,3.0,60],cloud:[8.9,3.6]},
+  {b:[8.0,6.2],road:[10.7,7.2],pin:[8.35,6.95,35],chim:[8.1,6.55,50],cloud:[8.9,7.0]},
+  {b:[3.4,8.4],road:[5.0,11.0],pin:[5.6,9.0,29],chim:[3.75,8.75,50],cloud:[4.8,9]},
+  {b:[-1.2,6.1],road:[1.9,7.2],pin:[-.5,6.9,27],chim:[-.6,6.6,40],cloud:[.1,7]},
+  {b:[-1.0,2.2],road:[1.9,3.4],pin:[.2,3.4,36],chim:[.2,2.8,50],cloud:[.4,3.4]}];
+// 岛的范围和环路：北、西两条路在广场外圈，东、南两条是靠海的滨海路
+const ISL={x0:-1.7,y0:-1.3,x1:11.6,y1:11.8},RD={n:1.5,w:1.5,e:10.3,s:10.6,W:.8};
+const CORNERS=[[10.7,1.9],[10.7,11.0],[1.9,11.0],[1.9,1.9]];
 function routeFrom(i){ // 从公司 i 的路口沿环路到下家路口
   const ring=[SITE[0].road,CORNERS[0],SITE[1].road,SITE[2].road,CORNERS[1],SITE[3].road,CORNERS[2],SITE[4].road,SITE[5].road,CORNERS[3]];
   const idx=k=>ring.indexOf(SITE[k].road);let a=idx(i),b=idx(down(i)),path=[ring[a]];
@@ -622,7 +682,7 @@ function growth(i){const c=G.C[i];if(!c.alive)return"";const lv=Math.min(3,Math.
   for(let k=0;k<lv;k++)s+=box(x+dx+.15+k*.08,y+dy+.15+k*.08,w-.3-k*.16,d-.3-k*.16,12,"#f4ecdc",top+k*12,{win:true,roof:COL[i],glass:"#86a3b8"});
   if(c.emp>=140){const[ax,ay]=[x+dx-.9,y+dy+.2];s+=box(ax,ay,.8,1,18+(c.emp-140)/6,"#efe6d4",6,{win:true,roof:COL[i],glass:"#86a3b8",ao:true})}
   return s}
-const CRATE=[[6.2,.6],[9.7,2.6],[9.7,6.5],[6.5,9.7],[-.4,5.4],[-.4,1.6]];
+const CRATE=[[5.9,1.0],[8.0,5.5],[8.2,8.6],[6.75,8.5],[-1.4,5.45],[-.4,1.6]];
 function crates(i){const c=G.C[i];if(!c.alive||!c.goods)return"";const n=Math.min(9,Math.ceil(c.goods/6)),[x,y]=CRATE[i];let s="";
   for(let k=0;k<n;k++){const col=k%3,row=Math.floor(k/3);s+=box(x+col*.28,y+(row%2)*.05,.26,.26,9,"#d6ae74",6+row*9)}return s}
 
@@ -651,57 +711,66 @@ function awning(x,y,w,z,col){ // 挂在左立面（y=常数）上的条纹遮阳
 function bench(x,y,rot,z=7.6){return rot?box(x,y,.1,.36,2.5,"#9a6e44",z)+box(x+.08,y,.03,.36,4,"#7a5636",z+2.5):box(x,y,.36,.1,2.5,"#9a6e44",z)+box(x,y-.0,.36,.03,4,"#7a5636",z+2.5)}
 function planter(x,y,z=7.6){const[a,b]=Pt(x+.15,y+.15,z+5);return box(x,y,.3,.3,4,"#c9b89a",z)+`<circle cx="${a}" cy="${b-2}" r="7" fill="url(#leafG)"/><circle cx="${a-3}" cy="${b-5}" r="3" fill="#a6d77c"/>`+[0,1].map(k=>`<circle cx="${a+(k?4:-5)}" cy="${b+(k?-1:1)}" r="1.8" fill="${k?"#f4b6a8":"#fff6d8"}"/>`).join("")}
 function props(i){const c=G.C[i];if(!c.alive)return[];const col=COL[i],out=[];const A=(d,s)=>out.push([d,s]);
-  if(i===0){A(7.4,lot(6.98,.12,3,0)+car(7.05,.3,"#e8e0d0",1)+car(7.47,.3,"#46a6e8",1));A(7.1,pallet(6.1,1.25,9,6)+pallet(6.45,1.25,9,9))}
+  if(i===0){A(7.4,lot(6.98,.12,3,0)+car(7.05,.3,"#e8e0d0",1)+car(7.47,.3,"#46a6e8",1))}
   if(i===1){A(14.4,forklift(9.05,5.15,"#f5c13c")+pallet(9.55,5.1,6,8));A(13.5,awning(8.1,4.6,1.2,26,col))}
   if(i===2){A(16.5,solar(8.55,6.12,35,3));A(16.6,box(9.55,7.9,.38,.3,9,"#a8acb6",6)+`<polygon points="${pts([Pt(9.55,8.2,9),Pt(9.93,8.2,9),Pt(9.93,8.2,11),Pt(9.55,8.2,11)])}" fill="#f5c13c"/>`)}
   if(i===3){A(15.6,lot(3.55,9.62,5,0,9.02)+[0,1,2,3].map(k=>car(3.62+k*.42,9.72,["#e5534b","#f5c13c","#46a6e8","#fbf5ea"][k],1,9)).join(""));A(14.5,awning(3.5,9.6,1.1,29,col))}
   if(i===4){A(8.0,container(-.6,8.55,"#c8604c",0,0)+container(-.6,8.55,"#5c9bcb",0,8));A(8.3,forklift(.45,8.6,"#f5c13c",6))}
   if(i===5){A(5.0,pile(-.15,5.2,.42,22,"#6a6470")+pile(.55,5.35,.3,15,"#8a7a6a"));A(5.6,box(.95,5.05,.34,.24,4,"#4a4850",6)+pile(1.12,5.17,.15,6,"#3a3a42",10))}
-  return out}
+  const[ox,oy]=POFF[i],sx=(ox-oy)*TW/2,sy=(ox+oy)*TH/2;return out.map(([d,p])=>[d+ox+oy,`<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})">${p}</g>`])}
+const POFF=[[0,-.3],[.1,.4],[.1,.2],[0,0],[0,0],[0,0]];
 function staticWorld(){
   extraDefs="";gradN=0;let items=[];const add=(d,s)=>items.push({d,s});
   // 海
   let sea="";
-  for(let k=0;k<44;k++){const x=-14+((k*37)%40)+((k*13)%7)/7,y=-14+((k*53)%40)+((k*29)%5)/5;if(x>-2.2&&x<12.2&&y>-2.2&&y<12.2)continue;const[a,b]=Pt(x,y),L=4+(k%4)*2.5,dir=k%2?1:-1,dur=4+(k%5);
+  for(let k=0;k<44;k++){const x=-14+((k*37)%40)+((k*13)%7)/7,y=-14+((k*53)%40)+((k*29)%5)/5;if(x>ISL.x0-2.4&&x<ISL.x1+2.4&&y>ISL.y0-2.4&&y<ISL.y1+2.4)continue;const[a,b]=Pt(x,y),L=4+(k%4)*2.5,dir=k%2?1:-1,dur=4+(k%5);
     sea+=`<line x1="${(a-L).toFixed(0)}" y1="${(b-L*.5*dir).toFixed(0)}" x2="${(a+L).toFixed(0)}" y2="${(b+L*.5*dir).toFixed(0)}" stroke="#e6fbf6" stroke-width="${k%3?1.6:2.4}" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;${k%3?.35:.6};0" dur="${dur}s" begin="${(k*.37).toFixed(1)}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;${(6*dir).toFixed(0)} 3" dur="${dur}s" begin="${(k*.37).toFixed(1)}s" repeatCount="indefinite"/></line>`}
   // 浅滩：岛周围一圈浅色海水，边缘柔化
-  const shoal=(m,col,op,blur)=>`<polygon points="${pts([Pt(-m,-m),Pt(10+m,-m),Pt(10+m,10+m),Pt(-m,10+m)])}" fill="${col}" opacity="${op}" ${blur?'filter="url(#shoal)"':""} stroke-linejoin="round"/>`;
-  sea+=shoal(3.2,"#5fb8b8",.55,1)+shoal(1.9,"#7fcfc4",.7,1)+shoal(1.1,"#a6e0d2",.8,1);
+  const I=ISL,ring=m=>pts([Pt(I.x0-m,I.y0-m),Pt(I.x1+m,I.y0-m),Pt(I.x1+m,I.y1+m),Pt(I.x0-m,I.y1+m)]);
+  const shoal=(m,col,op)=>`<polygon points="${ring(m)}" fill="${col}" opacity="${op}" filter="url(#shoal)" stroke-linejoin="round"/>`;
+  sea+=shoal(3.2,"#5fb8b8",.55)+shoal(1.9,"#7fcfc4",.7)+shoal(1.1,"#a6e0d2",.8);
   // 闪光
-  for(let k=0;k<22;k++){const x=-8+((k*29)%27),y=-8+((k*47)%27);if(x>-3&&x<13&&y>-3&&y<13)continue;const[a,b]=Pt(x,y);sea+=`<path d="M${a} ${b-5}l2 5-2 5-2-5z" fill="#fff" opacity="0"><animate attributeName="opacity" values="0;.9;0" dur="${2.5+k%3}s" begin="${(k*.4).toFixed(1)}s" repeatCount="indefinite"/></path>`}
+  for(let k=0;k<22;k++){const x=-9+((k*29)%31),y=-9+((k*47)%31);if(x>ISL.x0-3&&x<ISL.x1+3&&y>ISL.y0-3&&y<ISL.y1+3)continue;const[a,b]=Pt(x,y);sea+=`<path d="M${a} ${b-5}l2 5-2 5-2-5z" fill="#fff" opacity="0"><animate attributeName="opacity" values="0;.9;0" dur="${2.5+k%3}s" begin="${(k*.4).toFixed(1)}s" repeatCount="indefinite"/></path>`}
   add(-100,sea);
-  {const S=[-.6,10.6],q=(x1,y1,x2,y2,z1,z2)=>pts([Pt(x1,y1,z1),Pt(x2,y2,z1),Pt(x2,y2,z2),Pt(x1,y1,z2)]);
-   add(-97,`<g opacity=".8"><polygon points="${q(-.6,10.6,10.6,10.6,-10,-58)}" fill="url(#uwL)"/><polygon points="${q(10.6,-.6,10.6,10.6,-10,-58)}" fill="url(#uwR)"/></g>`)}
-  // 泡沫线：贴着沙滩一圈，轻轻呼吸
-  {const f=m=>pts([Pt(-m,-m),Pt(10+m,-m),Pt(10+m,10+m),Pt(-m,10+m)]);
-   const lap=k=>`<polygon points="${f(.7)}" fill="none" stroke="#f4fffb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0" stroke-dasharray="40 30 90 40 60 26"><animate attributeName="points" values="${f(.7)};${f(1.25)}" dur="6s" begin="${k*3}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.38;0" dur="6s" begin="${k*3}s" repeatCount="indefinite"/><animate attributeName="stroke-width" values="3;.8" dur="6s" begin="${k*3}s" repeatCount="indefinite"/></polygon>`;
+  {const q=(x1,y1,x2,y2,z1,z2)=>pts([Pt(x1,y1,z1),Pt(x2,y2,z1),Pt(x2,y2,z2),Pt(x1,y1,z2)]),e=.6;
+   add(-97,`<g opacity=".8"><polygon points="${q(I.x0-e,I.y1+e,I.x1+e,I.y1+e,-10,-58)}" fill="url(#uwL)"/><polygon points="${q(I.x1+e,I.y0-e,I.x1+e,I.y1+e,-10,-58)}" fill="url(#uwR)"/></g>`)}
+  // 泡沫线和拍岸浪
+  {const lap=k=>`<polygon points="${ring(.7)}" fill="none" stroke="#f4fffb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0" stroke-dasharray="40 30 90 40 60 26"><animate attributeName="points" values="${ring(.7)};${ring(1.25)}" dur="6s" begin="${k*3}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.38;0" dur="6s" begin="${k*3}s" repeatCount="indefinite"/><animate attributeName="stroke-width" values="3;.8" dur="6s" begin="${k*3}s" repeatCount="indefinite"/></polygon>`;
    add(-96,lap(0)+lap(1));
-   add(-95,`<polygon points="${f(.66)}" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" opacity=".5" filter="url(#foamF)"/>`)}
-  add(-90,box(-.6,-.6,11.2,11.2,10,PAL.sand,-10)+`<polygon points="${pts([Pt(-.6,-.6),Pt(10.6,-.6),Pt(10.6,10.6),Pt(-.6,10.6),Pt(-.6,-.6),Pt(-.42,-.42),Pt(-.42,10.42),Pt(10.42,10.42),Pt(10.42,-.42),Pt(-.42,-.42)])}" fill="#e3c48c" fill-rule="evenodd" opacity=".8"/>`+box(0,0,10,10,14,PAL.dirt,-10)+box(0,0,10,10,6,PAL.grass,0));
+   add(-95,`<polygon points="${ring(.66)}" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" opacity=".5" filter="url(#foamF)"/>`)}
+  {const W=I.x1-I.x0,D=I.y1-I.y0,o=.6,r=.42;
+   add(-90,box(I.x0-o,I.y0-o,W+2*o,D+2*o,10,PAL.sand,-10)+`<polygon points="${pts([Pt(I.x0-o,I.y0-o),Pt(I.x1+o,I.y0-o),Pt(I.x1+o,I.y1+o),Pt(I.x0-o,I.y1+o),Pt(I.x0-o,I.y0-o),Pt(I.x0-r,I.y0-r),Pt(I.x0-r,I.y1+r),Pt(I.x1+r,I.y1+r),Pt(I.x1+r,I.y0-r),Pt(I.x0-r,I.y0-r)])}" fill="#e3c48c" fill-rule="evenodd" opacity=".8"/>`+box(I.x0,I.y0,W,D,14,PAL.dirt,-10)+box(I.x0,I.y0,W,D,6,PAL.grass,0))}
+  // 哪里是空地：路、广场、各家地台都让开
+  const BLK=[[2.35,2.35,7.65,7.65],[RD.w,RD.n,RD.e+RD.W,RD.n+RD.W],[RD.w,RD.s,RD.e+RD.W,RD.s+RD.W],[RD.w,RD.n,RD.w+RD.W,RD.s+RD.W],[RD.e,RD.n,RD.e+RD.W,RD.s+RD.W],
+    [3.9,-1.0,6.9,1.4],[6.9,-.3,8.4,.6],[7.8,2.4,10.2,5.9],[7.8,6.0,10.2,8.95],[3.2,8.2,6.6,10.4],[6.7,8.4,7.65,8.9],[-1.4,5.4,1.4,8.6],[-1.2,1.5,1.7,5.7],[-1.25,9.6,-.5,10.3]];
+  const free=(x,y,m=0)=>x>I.x0+m&&x<I.x1-m&&y>I.y0+m&&y<I.y1-m&&!BLK.some(([a,b,c,d])=>x>a-m&&x<c+m&&y>b-m&&y<d+m);
   // 草地斑块与小花
   {let g="";const diam=(x,y,r,col,op)=>`<polygon points="${pts([Pt(x-r,y,6.2),Pt(x,y-r,6.2),Pt(x+r,y,6.2),Pt(x,y+r,6.2)])}" fill="${col}" opacity="${op}"/>`;
-   const sp=[[.6,.8],[2.2,9.3],[9.3,.7],[9.2,9.2],[.5,5.3],[9.5,4.6],[5.4,.4],[4.6,9.6],[2.6,5.4],[7.4,4.4],[5.6,7.4],[4.2,2.6]];
-   sp.forEach(([x,y],k)=>{const[a,b]=Pt(x,y,6.2),r=(.5+(k%3)*.15)*TW/2;g+=`<ellipse cx="${a}" cy="${b}" rx="${r}" ry="${r/2}" fill="${k%2?"#b2d877":"#8cc25a"}" opacity=".45" filter="url(#soft)"/>`});
-   for(let k=0;k<46;k++){const x=.2+((k*37)%96)/10,y=.2+((k*61)%96)/10;if(x>.9&&x<9.1&&y>.9&&y<9.1&&!(x>2&&x<8&&y>2&&y<8))continue;if(x>3.1&&x<6.9&&y>3.1&&y<6.9)continue;const[a,b]=Pt(x,y,6.2);g+=`<circle cx="${a}" cy="${b}" r="1.8" fill="${["#fff6d8","#f4b6a8","#f6dc7a"][k%3]}"/>`}
+   for(let k=0;k<40;k++){const x=I.x0+.4+((k*37)%97)/97*(I.x1-I.x0-.8),y=I.y0+.4+((k*61)%89)/89*(I.y1-I.y0-.8);if(!free(x,y,.3))continue;const[a,b]=Pt(x,y,6.2),r=(.45+(k%3)*.15)*TW/2;g+=`<ellipse cx="${a}" cy="${b}" rx="${r}" ry="${r/2}" fill="${k%2?"#b2d877":"#8cc25a"}" opacity=".45" filter="url(#soft)"/>`}
+   for(let k=0;k<160;k++){const x=I.x0+.2+((k*37)%113)/113*(I.x1-I.x0-.4),y=I.y0+.2+((k*71)%127)/127*(I.y1-I.y0-.4);if(!free(x,y,.08))continue;const[a,b]=Pt(x,y,6.2);g+=`<circle cx="${a}" cy="${b}" r="1.8" fill="${["#fff6d8","#f4b6a8","#f6dc7a"][k%3]}"/>`}
    add(-89,g)}
   // 沙滩上的石头和棕榈
-  {let r="";[[-.35,3.1],[10.3,1.4],[2.2,10.35],[10.35,9.6],[-.4,8.4]].forEach(([x,y],k)=>{const[a,b]=Pt(x,y,0),sc=.8+(k%3)*.25;r+=`<g transform="translate(${a} ${b}) scale(${sc})"><ellipse cx="3" cy="3" rx="16" ry="6" fill="${PAL.shadow}" opacity=".2"/><path d="M-14 2C-15-6-8-13 0-13C9-13 15-6 14 2C10 5-10 5-14 2Z" fill="#a8a29a"/><path d="M-14 2C-15-6-8-13 0-13C-4-9-6-3-4 4C-8 4-12 3-14 2Z" fill="#c4beb4"/><path d="M14 2C15-4 11-9 6-11C9-6 9-1 6 4C9 4 12 3 14 2Z" fill="#8e887f"/></g>`});
+  {let r="";[[I.x0-.35,3.4],[I.x1+.3,.9],[2.6,I.y1+.35],[I.x1+.35,9.8],[I.x0-.4,9.2],[8.4,I.y0-.35]].forEach(([x,y],k)=>{const[a,b]=Pt(x,y,0),sc=.8+(k%3)*.25;r+=`<g transform="translate(${a} ${b}) scale(${sc})"><ellipse cx="3" cy="3" rx="16" ry="6" fill="${PAL.shadow}" opacity=".2"/><path d="M-14 2C-15-6-8-13 0-13C9-13 15-6 14 2C10 5-10 5-14 2Z" fill="#a8a29a"/><path d="M-14 2C-15-6-8-13 0-13C-4-9-6-3-4 4C-8 4-12 3-14 2Z" fill="#c4beb4"/><path d="M14 2C15-4 11-9 6-11C9-6 9-1 6 4C9 4 12 3 14 2Z" fill="#8e887f"/></g>`});
    const palm=(x,y)=>{const[a,b]=Pt(x,y,1);return`<g transform="translate(${a} ${b})"><ellipse cx="8" cy="2" rx="14" ry="5" fill="${PAL.shadow}" opacity=".22"/><path d="M0 0q3-18 9-34" fill="none" stroke="#9a6a40" stroke-width="4" stroke-linecap="round"/><g transform="translate(9 -34)" fill="#4f9a4a"><path d="M0 0q-16-6-24 6q12-8 24-6z"/><path d="M0 0q16-6 24 6q-12-8-24-6z"/><path d="M0 0q-6-14-18-16q12 2 18 16z" fill="#3d7d3a"/><path d="M0 0q8-14 20-14q-12 2-20 14z" fill="#3d7d3a"/></g></g>`};
-   add(-85,r);add(10.6+.2,palm(-.3,10.3));add(12.6,palm(10.3,10.3));add(-0.4,palm(-.35,.6))}
+   add(-85,r);add(I.x0+I.y1,palm(I.x0-.25,I.y1-.3));add(I.x1+I.y1,palm(I.x1-.2,I.y1-.25));add(I.x0+I.y0+1,palm(I.x0-.3,I.y0+.6));add(I.x1+I.y0,palm(I.x1-.3,I.y0+.3))}
   // 码头：木板 + 桩子
-  {let d=box(10.2,6,2.6,1.2,4,"#b88a5a",0);for(let k=0;k<4;k++)d+=box(10.4+k*.7,7.1,.12,.12,10,"#7a5a3a",-6);for(let k=0;k<8;k++){const a=Pt(10.2+k*.33,6,4.1),b=Pt(10.2+k*.33,7.2,4.1);d+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#9a6e44" stroke-width="1.2"/>`}add(-80,d)}
-  let road="";for(const[x,y,w,d]of[[1,1,8,1],[8,1,1,8],[1,8,8,1],[1,1,1,8]])road+=box(x,y,w,d,1.5,PAL.road,6);
-  const CURB="#d9d3c7";for(const[x,y,w,d]of[[.88,.88,8.24,.12],[9,.88,.12,8.24],[.88,9,8.24,.12],[.88,.88,.12,8.24],[2,2,6,.12],[7.88,2,.12,6],[2,7.88,6,.12],[2,2,.12,6]])road+=box(x,y,w,d,2.6,CURB,6);
-  // 每家门口一条斑马线
-  for(const st of SITE){const[rx,ry]=st.road,hor=ry===1.5||ry===8.5;for(let k=0;k<4;k++){const o=1.12+k*.2+(ry>5||rx>5?7:0)*0;let q;
-    if(hor){const yy=(ry===1.5?1:8)+.12+k*.2;q=[Pt(rx-.35,yy,7.6),Pt(rx+.35,yy,7.6),Pt(rx+.35,yy+.1,7.6),Pt(rx-.35,yy+.1,7.6)]}
-    else{const xx=(rx===8.5?8:1)+.12+k*.2;q=[Pt(xx,ry-.35,7.6),Pt(xx+.1,ry-.35,7.6),Pt(xx+.1,ry+.35,7.6),Pt(xx,ry+.35,7.6)]}
-    road+=`<polygon points="${pts(q)}" fill="#f4efe2" opacity=".85"/>`}}
-  const dash=(x1,y1,x2,y2)=>{const a=Pt(x1,y1,7.6),b=Pt(x2,y2,7.6);return`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${PAL.line}" stroke-width="2" stroke-dasharray="10 12" opacity=".45"/>`};
-  road+=dash(1.5,1.5,8.5,1.5)+dash(8.5,1.5,8.5,8.5)+dash(8.5,8.5,1.5,8.5)+dash(1.5,8.5,1.5,1.5);add(-70,road);
-  [[.4,4.3],[.5,6.2],[3.1,.4],[6.4,.35],[9.4,3.6],[9.5,5.4],[4.1,9.5],[6.6,9.6],[2.9,9.5],[.4,9.3],[9.4,9.4],[2.5,2.5],[7.5,2.6],[2.6,7.4],[7.6,7.4],[3.2,4.6],[6.8,5.2]].forEach(([x,y],k)=>add(x+y+.2,k%3===0?pine(x,y,.9):tree(x,y,.75+(k%3)*.12)));
-  {let lp="";[[2.15,2.15],[7.85,2.15],[7.85,7.85],[2.15,7.85],[5,2.15],[7.85,5],[5,7.85],[2.15,5]].forEach(([x,y])=>{const[a,b]=Pt(x,y,8),[c2,d2]=Pt(x,y,40);lp+=`<g><line x1="${a}" y1="${b}" x2="${c2}" y2="${d2}" stroke="#5a5560" stroke-width="2.4"/><circle cx="${c2}" cy="${d2}" r="3.6" fill="#f7efd8" stroke="#5a5560" stroke-width="1.2"/><circle class="lampGlow" cx="${c2}" cy="${d2}" r="16" fill="#ffd98a" opacity="0" filter="url(#glow)"/></g>`});add(9.9,lp)}
-  [[1.7,-.35,"#c98a6a"],[2.65,-.25,"#7f9fb8"],[7.2,9.35,"#8fae7f"],[8.2,9.45,"#c98a6a"],[9.35,4.95,"#a8919f"]].forEach(([x,y,c])=>add(x+y+.6,house(x,y,c)));
+  {const dx=I.x1+.2;let d=box(dx,6.4,2.6,1.2,4,"#b88a5a",0);for(let k=0;k<4;k++)d+=box(dx+.2+k*.7,7.5,.12,.12,10,"#7a5a3a",-6);for(let k=0;k<8;k++){const a=Pt(dx+k*.33,6.4,4.1),b=Pt(dx+k*.33,7.6,4.1);d+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#9a6e44" stroke-width="1.2"/>`}add(-80,d)}
+  {const R=RD,X0=R.w,X1=R.e+R.W,Y0=R.n,Y1=R.s+R.W;let road="";
+   for(const[x,y,w,d]of[[X0,Y0,X1-X0,R.W],[X0,R.s,X1-X0,R.W],[X0,Y0,R.W,Y1-Y0],[R.e,Y0,R.W,Y1-Y0]])road+=box(x,y,w,d,1.5,PAL.road,6);
+   const CURB="#d9d3c7",c=.1,iX0=X0+R.W,iY0=Y0+R.W;
+   for(const[x,y,w,d]of[[X0-c,Y0-c,X1-X0+2*c,c],[X1,Y0-c,c,Y1-Y0+2*c],[X0-c,Y1,X1-X0+2*c,c],[X0-c,Y0-c,c,Y1-Y0+2*c],[iX0,iY0,R.e-iX0,c],[R.e-c,iY0,c,R.s-iY0],[iX0,R.s-c,R.e-iX0,c],[iX0,iY0,c,R.s-iY0]])road+=box(x,y,w,d,2.6,CURB,6);
+   // 每家门口一条斑马线
+   for(const st of SITE){const[rx,ry]=st.road,alongX=ry===Y0+R.W/2||ry===R.s+R.W/2;for(let k=0;k<4;k++){let q;
+     if(alongX){const yy=(ry<5?Y0:R.s)+.1+k*.17;q=[Pt(rx-.3,yy,7.6),Pt(rx+.3,yy,7.6),Pt(rx+.3,yy+.09,7.6),Pt(rx-.3,yy+.09,7.6)]}
+     else{const xx=(rx<5?X0:R.e)+.1+k*.17;q=[Pt(xx,ry-.3,7.6),Pt(xx+.09,ry-.3,7.6),Pt(xx+.09,ry+.3,7.6),Pt(xx,ry+.3,7.6)]}
+     road+=`<polygon points="${pts(q)}" fill="#f4efe2" opacity=".85"/>`}}
+   const dash=(x1,y1,x2,y2)=>{const a=Pt(x1,y1,7.6),b=Pt(x2,y2,7.6);return`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${PAL.line}" stroke-width="2" stroke-dasharray="10 12" opacity=".45"/>`};
+   const[nx,ny]=[X0+R.W/2,Y0+R.W/2],[ex,sy]=[R.e+R.W/2,R.s+R.W/2];road+=dash(nx,ny,ex,ny)+dash(ex,ny,ex,sy)+dash(ex,sy,nx,sy)+dash(nx,sy,nx,ny);add(-70,road)}
+  // 树：在空地上挑位置，松树和阔叶树交替
+  {let n=0;const T=[];for(let k=0;k<500&&n<24;k++){const x=I.x0+.35+((k*53)%101)/101*(I.x1-I.x0-.7),y=I.y0+.35+((k*29)%103)/103*(I.y1-I.y0-.7);if(!free(x,y,.32)||T.some(([u,v])=>Math.hypot(u-x,v-y)<1.05))continue;T.push([x,y]);n++;add(x+y+.2,n%3===0?pine(x,y,.9):tree(x,y,.72+(n%3)*.12))}}
+  // 路灯：广场四周 + 滨海路外侧
+  {let lp="";[[2.45,2.45],[7.55,2.45],[7.55,7.55],[2.45,7.55],[5,2.45],[7.55,5],[5,7.55],[2.45,5],[I.x1-.25,4.6],[I.x1-.25,9.0],[8.2,I.y1-.25],[3.0,I.y1-.25]].forEach(([x,y])=>{const[a,b]=Pt(x,y,8),[c2,d2]=Pt(x,y,40);lp+=`<g><line x1="${a}" y1="${b}" x2="${c2}" y2="${d2}" stroke="#5a5560" stroke-width="2.4"/><circle cx="${c2}" cy="${d2}" r="3.6" fill="#f7efd8" stroke="#5a5560" stroke-width="1.2"/><circle class="lampGlow" cx="${c2}" cy="${d2}" r="16" fill="#ffd98a" opacity="0" filter="url(#glow)"/></g>`});add(9.9,lp)}
+  [[1.9,-.75,"#c98a6a"],[2.85,-.6,"#7f9fb8"],[8.9,-.95,"#a8919f"],[9.9,-.5,"#8fae7f"],[7.3,9.55,"#8fae7f"],[8.7,9.75,"#c98a6a"],[-1.2,9.65,"#7f9fb8"]].forEach(([x,y,c])=>add(x+y+.6,house(x,y,c)));
   {let pz=`<polygon points="${pts([Pt(2.35,2.35,7.6),Pt(7.65,2.35,7.6),Pt(7.65,7.65,7.6),Pt(2.35,7.65,7.6)])}" fill="#e7dcc6"/>`;
    for(let k=1;k<9;k++){const u=2.35+k*.59,a=Pt(u,2.35,7.6),b=Pt(u,7.65,7.6),c=Pt(2.35,u,7.6),d=Pt(7.65,u,7.6);pz+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#d6c9ae" stroke-width="1"/><line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#d6c9ae" stroke-width="1"/>`}
    [[2.45,2.45],[7.0,2.45],[7.0,7.0],[2.45,7.0]].forEach(([x,y])=>{pz+=box(x,y,.55,.55,3,"#b8a98e",7.6,{roof:"#7fb85a"})});
@@ -722,18 +791,18 @@ function staticWorld(){
   for(let i=0;i<N;i++){const c=G.C[i];const[x,y]=SITE[i].b;add(x+y+2.4,`<g class="bld" data-i="${i}">${building(i,{dead:!c.alive,producing:c.alive&&c.lastProd>0,flag:c.alive&&c.ctrl>=0?c.ctrl:-1})}${growth(i)}</g>`);const[cx,cy]=CRATE[i];add(cx+cy+.5,crates(i))}
   // 远处小岛 + 灯塔
   const islet=(x,y,sz,extra)=>{const S=sz;let t=`<polygon points="${pts([Pt(x-S-.5,y-S-.5),Pt(x+S+.5,y-S-.5),Pt(x+S+.5,y+S+.5),Pt(x-S-.5,y+S+.5)])}" fill="#7fcfc4" opacity=".7" filter="url(#shoal)"/>`;t+=box(x-S,y-S,S*2,S*2,6,PAL.sand,-4)+box(x-S*.6,y-S*.6,S*1.2,S*1.2,4,PAL.grass,2);return t+(extra||"")};
-  {const[a,b]=Pt(-3.2,13.4,6);add(-61,islet(-3.2,13.4,.9,`<g transform="translate(${a} ${b})"><rect x="-6" y="-46" width="12" height="46" fill="#fbf5ea"/><rect x="-6" y="-34" width="12" height="7" fill="#c8604c"/><rect x="-6" y="-18" width="12" height="7" fill="#c8604c"/><rect x="-8" y="-56" width="16" height="10" rx="2" fill="#3b3029"/><circle class="lampGlow" cy="-51" r="22" fill="#ffe08a" opacity="0" filter="url(#glow)"><animate attributeName="r" values="14;26;14" dur="2s" repeatCount="indefinite"/></circle><path d="M-9-56h18l-9-8z" fill="#c8604c"/></g>`))}
-  add(-61,islet(14.5,-3.5,.7,tree(14.5,-3.5,.8)+pine(14.2,-3.2,.7)));
-  add(-61,islet(-4.5,-2.5,.55,pine(-4.75,-2.7,.75)+pine(-4.35,-2.85,.6)+(()=>{const[a,b]=Pt(-4.3,-2.2,2);return`<g transform="translate(${a} ${b}) scale(.6)"><path d="M-14 2C-15-6-8-13 0-13C9-13 15-6 14 2C10 5-10 5-14 2Z" fill="#a8a29a"/><path d="M-14 2C-15-6-8-13 0-13C-4-9-6-3-4 4C-8 4-12 3-14 2Z" fill="#c4beb4"/></g>`})()));
+  {const[a,b]=Pt(-4.6,15.0,6);add(-61,islet(-4.6,15.0,.9,`<g transform="translate(${a} ${b})"><rect x="-6" y="-46" width="12" height="46" fill="#fbf5ea"/><rect x="-6" y="-34" width="12" height="7" fill="#c8604c"/><rect x="-6" y="-18" width="12" height="7" fill="#c8604c"/><rect x="-8" y="-56" width="16" height="10" rx="2" fill="#3b3029"/><circle class="lampGlow" cy="-51" r="22" fill="#ffe08a" opacity="0" filter="url(#glow)"><animate attributeName="r" values="14;26;14" dur="2s" repeatCount="indefinite"/></circle><path d="M-9-56h18l-9-8z" fill="#c8604c"/></g>`))}
+  add(-61,islet(16.2,-4.4,.7,tree(16.2,-4.4,.8)+pine(15.9,-4.1,.7)));
+  add(-61,islet(-6.0,-3.8,.55,pine(-6.25,-4.0,.75)+pine(-5.85,-4.15,.6)+(()=>{const[a,b]=Pt(-5.8,-3.5,2);return`<g transform="translate(${a} ${b}) scale(.6)"><path d="M-14 2C-15-6-8-13 0-13C9-13 15-6 14 2C10 5-10 5-14 2Z" fill="#a8a29a"/><path d="M-14 2C-15-6-8-13 0-13C-4-9-6-3-4 4C-8 4-12 3-14 2Z" fill="#c4beb4"/></g>`})()));
   // 浮标：一红一白，跟着浪轻轻晃
-  [[12.4,3.2,"#c8604c"],[-2.2,6.8,"#f3ead8"],[6.2,12.6,"#c8604c"]].forEach(([x,y,c],k)=>{const[a,b]=Pt(x,y,0);add(-60,`<g transform="translate(${a} ${b})"><ellipse cy="3" rx="9" ry="3" fill="#1d5a6a" opacity=".35"/><g><path d="M-5 2L-3.5-12H3.5L5 2Z" fill="${c}"/><path d="M-5 2L-3.5-12H0V2Z" fill="#fff" opacity=".18"/><rect x="-4" y="-7" width="8" height="2.5" fill="#fbf1dc"/><circle cy="-14" r="2.2" fill="#ffd76a"/><animateTransform attributeName="transform" type="rotate" values="-6;6;-6" dur="${3+k*.7}s" repeatCount="indefinite"/></g></g>`)});
+  [[14.0,3.2,"#c8604c"],[-3.9,6.8,"#f3ead8"],[6.2,14.0,"#c8604c"]].forEach(([x,y,c],k)=>{const[a,b]=Pt(x,y,0);add(-60,`<g transform="translate(${a} ${b})"><ellipse cy="3" rx="9" ry="3" fill="#1d5a6a" opacity=".35"/><g><path d="M-5 2L-3.5-12H3.5L5 2Z" fill="${c}"/><path d="M-5 2L-3.5-12H0V2Z" fill="#fff" opacity=".18"/><rect x="-4" y="-7" width="8" height="2.5" fill="#fbf1dc"/><circle cy="-14" r="2.2" fill="#ffd76a"/><animateTransform attributeName="transform" type="rotate" values="-6;6;-6" dur="${3+k*.7}s" repeatCount="indefinite"/></g></g>`)});
   // 小渔船：在灯塔岛附近慢慢转圈
-  {const[a,b]=Pt(-1.6,12.2,0);add(-60,`<g transform="translate(${a} ${b})"><g><ellipse cy="5" rx="16" ry="4" fill="#1d5a6a" opacity=".3"/><path d="M-16 0H14L9 6H-12Z" fill="#c98a4a"/><path d="M-16 0H14L13 2H-15Z" fill="#e8b06a"/><rect x="-4" y="-9" width="9" height="9" fill="#fbf1dc"/><rect x="-4" y="-11" width="10" height="2.5" fill="#5c9bcb"/><line x1="8" y1="0" x2="8" y2="-22" stroke="#6a5a48" stroke-width="1.6"/><path d="M8-22L20 0" stroke="#6a5a48" stroke-width=".8" fill="none"/><animateTransform attributeName="transform" type="translate" values="0 0;-24 -6;-40 4;-18 12;0 0" dur="38s" repeatCount="indefinite"/></g><animateTransform attributeName="transform" type="rotate" values="-3;3;-3" dur="3.2s" additive="sum" repeatCount="indefinite"/></g>`)}
+  {const[a,b]=Pt(-2.8,13.8,0);add(-60,`<g transform="translate(${a} ${b})"><g><ellipse cy="5" rx="16" ry="4" fill="#1d5a6a" opacity=".3"/><path d="M-16 0H14L9 6H-12Z" fill="#c98a4a"/><path d="M-16 0H14L13 2H-15Z" fill="#e8b06a"/><rect x="-4" y="-9" width="9" height="9" fill="#fbf1dc"/><rect x="-4" y="-11" width="10" height="2.5" fill="#5c9bcb"/><line x1="8" y1="0" x2="8" y2="-22" stroke="#6a5a48" stroke-width="1.6"/><path d="M8-22L20 0" stroke="#6a5a48" stroke-width=".8" fill="none"/><animateTransform attributeName="transform" type="translate" values="0 0;-24 -6;-40 4;-18 12;0 0" dur="38s" repeatCount="indefinite"/></g><animateTransform attributeName="transform" type="rotate" values="-3;3;-3" dur="3.2s" additive="sum" repeatCount="indefinite"/></g>`)}
   // 远处货轮：慢慢绕岛
-  {const path=[[-7,-6],[17,-6],[17,17],[-7,17],[-7,-6]].map(([x,y],k)=>{const p=Pt(x,y,0);return(k?"L":"M")+p[0].toFixed(0)+" "+p[1].toFixed(0)}).join("");
+  {const path=[[-9,-8],[20,-8],[20,20],[-9,20],[-9,-8]].map(([x,y],k)=>{const p=Pt(x,y,0);return(k?"L":"M")+p[0].toFixed(0)+" "+p[1].toFixed(0)}).join("");
    add(-62,`<g><g><ellipse cx="0" cy="6" rx="34" ry="9" fill="#1d5a6a" opacity=".35"/><polygon points="-34,0 22,-14 34,-6 -22,8" fill="#5a6470"/><polygon points="-22,8 34,-6 34,0 -22,14" fill="#3e4650"/>${[0,1,2].map(k=>`<polygon points="${-20+k*14},-4 ${-8+k*14},-7 ${-8+k*14},-15 ${-20+k*14},-12" fill="${["#c8604c","#5c9bcb","#e2a04f"][k]}"/>`).join("")}<rect x="16" y="-22" width="10" height="12" fill="#fbf5ea" transform="skewY(-14)"/></g><animateMotion dur="160s" repeatCount="indefinite" path="${path}"/></g>`)}
   // 船
-  {const[bx,by]=Pt(13,7.6,0);add(-60,`<g transform="translate(${bx} ${by})"><polygon points="-30,0 22,-16 34,-8 -18,8" fill="#fff8ea"/><polygon points="-18,8 34,-8 34,-2 -18,14" fill="#c84a3a"/><animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="3s" additive="sum" repeatCount="indefinite"/></g>`)}
+  {const[bx,by]=Pt(15.2,8.2,0);add(-60,`<g transform="translate(${bx} ${by})"><polygon points="-30,0 22,-16 34,-8 -18,8" fill="#fff8ea"/><polygon points="-18,8 34,-8 34,-2 -18,14" fill="#c84a3a"/><animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="3s" additive="sum" repeatCount="indefinite"/></g>`)}
   items.sort((a,b)=>a.d-b.d);$("L0").innerHTML=items.map(i=>`<g data-d="${i.d}">${i.s}</g>`).join("");
   $("defs").innerHTML=baseDefs()+extraDefs;daylight();bakeWorld();
 }
@@ -741,7 +810,7 @@ function staticWorld(){
 // ===== 性能：静态场景烘焙成图片 =====
 // 岛上上千个多边形和模糊滤镜，只要旁边有一个小动画在动，浏览器就会整片重画，手机因此发热。
 // 每次结算后把不动的部分拍成一张图（海面以下一张、岛一张），只把真正会动的元素留成活的。
-const BX=[-120,-160,1860,1240];let bakeSeq=0,bakeURLs=[];
+const BX=[-260,-220,2120,1360];let bakeSeq=0,bakeURLs=[];
 function bakeWorld(){const src=$("L0"),seq=++bakeSeq,tmp=src.cloneNode(true);
   // 点击区：每家公司的建筑留一份透明副本（去掉动画和滤镜），点击判定不变
   let hit="";tmp.querySelectorAll(".bld").forEach(b=>{const c=b.cloneNode(true);c.querySelectorAll("animate,animateTransform,animateMotion,text").forEach(e=>e.remove());c.querySelectorAll("[filter]").forEach(e=>e.removeAttribute("filter"));hit+=c.outerHTML});
@@ -761,14 +830,14 @@ function bakeWorld(){const src=$("L0"),seq=++bakeSeq,tmp=src.cloneNode(true);
     bakeURLs.forEach(u=>URL.revokeObjectURL(u));bakeURLs=urls;src.innerHTML="";const r=rank();document.querySelectorAll(".rankFlag").forEach(f=>f.setAttribute("fill",COL[r[+f.dataset.k]]))})}
 document.addEventListener("visibilitychange",()=>{for(const id of["wSea","world"]){const w=$(id);document.hidden?w.pauseAnimations():w.unpauseAnimations()}});
 // 每家员工的走动路线：都在楼的正面（朝镜头那侧）的地台上，第三个数是地面高度
-const WALK=[[[4.25,1.5],[5.9,1.5],9],[[8.0,4.82],[9.6,4.82],9],[[9.9,6.1],[9.9,7.7],9],[[6.48,8.5],[6.48,9.9],9],[[1.2,5.95],[1.2,7.6],9],[[.25,4.85],[1.55,4.85],6.5]];
+const WALK=[[[4.25,1.2],[5.8,1.2],9],[[8.1,5.2],[9.7,5.2],9],[[10.0,6.3],[10.0,7.9],9],[[6.48,8.5],[6.48,9.9],9],[[1.2,5.95],[1.2,7.6],9],[[.25,4.85],[1.45,4.85],6.5]];
 function person(col,carry){const L=mix(col,"#ffffff",.22),D=mix(col,"#000000",.25);
   return`<g><ellipse cy="1" rx="5" ry="2" fill="${PAL.shadow}" opacity=".3"/><g><path d="M-4.2 0V-9a4.2 4.2 0 0 1 8.4 0V0z" fill="${D}"/><path d="M-4.2 0V-9a4.2 4.2 0 0 1 4.2-4.2V0z" fill="${L}"/><circle cy="-16.2" r="3.4" fill="#e9c4a2"/><path d="M-3.4-16.2a3.4 3.4 0 0 1 3.4-3.4v6.8a3.4 3.4 0 0 1-3.4-3.4z" fill="#f8dcc0"/>${carry?`<rect x="-4" y="-11" width="8" height="5.5" rx="1" fill="#d6ae74"/><rect x="-4" y="-11" width="4" height="5.5" fill="#e6c28c"/>`:""}<animateTransform attributeName="transform" type="translate" values="0 0;0 -1;0 0" dur=".55s" repeatCount="indefinite"/></g></g>`}
 function workers(i){const c=G.C[i];const n=Math.min(9,Math.ceil(c.emp/18));const[[x1,y1],[x2,y2],gz]=WALK[i],alongX=y1===y2;let s="";
   for(let k=0;k<n;k++){const off=(k%2?.1:-.1),a=Pt(x1+(alongX?0:off),y1+(alongX?off:0),gz),b=Pt(x2+(alongX?0:off),y2+(alongX?off:0),gz);const dur=7+(k*1.7)%4;
     const wc=c.ctrl>=0?COL[c.ctrl]:COL[i];s+=`<g>${person(wc,k%3===1)}<animateMotion dur="${dur.toFixed(1)}s" repeatCount="indefinite" begin="-${(k*dur/n).toFixed(1)}s" path="M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${a[0]} ${a[1]}"/></g>`}
   return s}
-function crowd(i,leaving,n=4){const[[x1,y1],,gz]=WALK[i],home=Pt(x1,y1,gz),dock=Pt(11.6,6.6,4);const g=document.createElementNS(NS,"g");let s="";
+function crowd(i,leaving,n=4){const[[x1,y1],,gz]=WALK[i],home=Pt(x1,y1,gz),dock=Pt(ISL.x1+1.4,7.0,4);const g=document.createElementNS(NS,"g");let s="";
   for(let k=0;k<n;k++){const a=leaving?home:dock,b=leaving?dock:home;s+=`<g opacity="1">${person(leaving?"#9a9590":COL[i],leaving)}<animateMotion dur="4.5s" begin="${(k*.35).toFixed(2)}s" fill="freeze" path="M${a[0]+k*4} ${a[1]}L${b[0]} ${b[1]+k*3}"/><animate attributeName="opacity" values="1;1;0" dur="4.5s" begin="${(k*.35).toFixed(2)}s" fill="freeze"/></g>`}
   g.innerHTML=s;g.setAttribute("transform","translate(0 0)");$("L3").appendChild(g);g.querySelectorAll("animate,animateMotion").forEach(a=>{try{a.beginElement()}catch(e){}});setTimeout(()=>g.remove(),6500)}
 function truckSvg(col){const p=a=>pts(a.map(([u,v,z])=>[(u-v)*TW/2/86*16,(u+v)*TH/2/43*8-z]));
@@ -884,9 +953,9 @@ function daylight(){const t=Math.min(1,(G.cycle-1)/(K.MaxCycles-1));let a=DAY[0]
 let VB=[0,0,1600,1000],PS=1;
 let menuK=1;
 function fitView(){const W=innerWidth,H=innerHeight;let vw,vh,cx,cy;
-  if(W/H<.9){vw=880;vh=vw*H/W;cx=800;cy=450}else{vh=W<1100?860:960;vw=vh*W/H;cx=W>=1100?800-53*vw/W:800;cy=W<1100?420:420}
+  if(W/H<.9){vw=1080;vh=vw*H/W;cx=790;cy=505}else{vh=W<1100?1150:1250;vw=vh*W/H;cx=W>=1100?787+.04*vw:787;cy=W<1100?470:481}
   // 主菜单时镜头拉近并把岛推到右边（竖屏推到上方），开局后平滑回到游戏视角
-  const m=menuK*menuK*(3-2*menuK);if(W/H<.9){cy+=vh*.13*m;cx+=0}else{const z=1-.1*m;vw*=z;vh*=z;cx-=vw*.15*m;cy+=vh*.01*m}
+  const m=menuK*menuK*(3-2*menuK);if(W/H<.9){cy+=vh*.13*m;cx+=0}else{const z=1-.04*m;vw*=z;vh*=z;cx-=vw*.2*m;cy+=vh*.01*m}
   PS=W/H<.9?1.45:1;VB=[cx-vw/2,cy-vh/2,vw,vh];for(const id of["wBack","wSea","wIsle","world","wTop"])$(id).setAttribute("viewBox",VB.join(" "));
   for(const id of["skyR","vigR","tintR"]){const r=$(id);r.setAttribute("x",VB[0]);r.setAttribute("y",VB[1]);r.setAttribute("width",VB[2]);r.setAttribute("height",VB[3])}}
 addEventListener("resize",()=>{fitView();pinsWorld()});
@@ -920,7 +989,7 @@ function hud(dt){const me=G.C[P];shownCash+=(me.cash-shownCash)*Math.min(1,dt*6)
   const r=rank();if(hud.t===undefined||performance.now()-hud.t>500){hud.t=performance.now();$("meRing").innerHTML=(me.alive?`<circle r="28" fill="#232c30"/>`+ring(P,23,7):"")+`<circle r="15.5" fill="${COL[P]}" stroke="#3b3029" stroke-width="2"/>${emb(P,1)}`}$("emp").textContent=me.emp;$("eq").textContent=Math.round(me.equip*100)+"%";$("eq").style.color=me.equip<.6?"#d33a2c":"";$("rk").textContent="#"+(r.indexOf(P)+1);
   $("pie").setAttribute("stroke-dashoffset",119.4*(1-timer/CYCLE));$("secs").textContent=Math.ceil(CYCLE-timer);
   $("cyc").textContent="第 "+Math.min(G.cycle,K.MaxCycles)+" / "+K.MaxCycles+" 周期";
-  const ce=K.EventEvery-(G.cycle%K.EventEvery),secs=(ce-1)*CYCLE+(CYCLE-timer);$("evleft").textContent=(paused&&started?"已暂停 · ":"")+"下次事件 "+Math.floor(secs/60)+":"+String(Math.floor(secs%60)).padStart(2,"0");
+  const ne=G.nextEv||{c:G.cycle,t:0},secs=Math.max(0,(ne.c-G.cycle)*CYCLE+ne.t-timer);$("evleft").textContent=(paused&&started?"已暂停 · ":"")+"下次事件 "+Math.floor(secs/60)+":"+String(Math.floor(secs%60)).padStart(2,"0");
   for(const b of $("spd").querySelectorAll("[data-s]")){const s=+b.dataset.s;b.classList.toggle("on",s===0?paused:!paused&&speed===s)}}
 $("spd").onclick=e=>{const b=e.target.closest("button");if(!b)return;sfx.click();if(b.id==="mute"){muted=!muted;b.querySelector("use").setAttribute("href",muted?"#ic-mute":"#ic-snd");return}if(!started||G.over)return;const s=+b.dataset.s;if(s===0)paused=!paused;else{speed=s;paused=false}};
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&started&&!G.over&&!$("ov").classList.contains("on")){e.preventDefault();paused=!paused}});
@@ -941,6 +1010,24 @@ function series(i){const c=G.C[i],H=G.hist[i];let a=H.slice();const d=a.indexOf(
 function spark(i){const a=series(i).slice(-13);if(a.length<2)return"";const W=64,Hh=22,lo=Math.min(...a),hi=Math.max(...a),r=(hi-lo)||1;
   const p=a.map((v,k)=>[(k/(a.length-1)*W).toFixed(1),(Hh-2-(v-lo)/r*(Hh-4)).toFixed(1)]),col=COL[i];
   return`<svg class="spk" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" aria-hidden="true"><path d="M0 ${Hh}L${p.map(q=>q.join(" ")).join("L")}L${W} ${Hh}Z" fill="${col}" opacity=".16"/><polyline points="${p.map(q=>q.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${p[p.length-1][0]}" cy="${p[p.length-1][1]}" r="2.2" fill="${col}"/></svg>`}
+
+function kChart(i){const c=G.C[i],all=G.k[i].slice();if(c.alive&&G.cur[i])all.push({...G.cur[i],h:Math.max(G.cur[i].h,c.px),l:Math.min(G.cur[i].l,c.px),c:c.px,live:1});
+  const ks=all.slice(-30),n=Math.max(ks.length,8),W=320,Hh=150,L=4,R=40,T=8,PB=100,VT=110,VB=142;
+  if(!ks.length)return"";let lo=Math.min(...ks.map(k=>k.l)),hi=Math.max(...ks.map(k=>k.h));const pad=(hi-lo)*.1||hi*.06||1;lo=Math.max(0,lo-pad);hi+=pad;
+  const vmax=Math.max(1,...ks.map(k=>k.v)),cw=(W-L-R)/n,X=k=>L+(k+.5)*cw,Y=v=>T+(1-(v-lo)/(hi-lo))*(PB-T),bw=Math.max(2,cw*.62);
+  let g="";for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,y=Y(v).toFixed(1);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".07"/><text x="${W-R+6}" y="${(+y+3.5).toFixed(1)}" class="ax">${f0(v)}</text>`}
+  g+=`<line x1="${L}" x2="${W-R}" y1="${VB}" y2="${VB}" stroke="#fff" stroke-opacity=".1"/><text x="${W-R+6}" y="${VT+8}" class="ax">${vmax}</text>`;
+  let cd="";ks.forEach((k,j)=>{const up=k.c>=k.o,col=up?UPC:DNC,x=X(j),y1=Y(Math.max(k.o,k.c)),y2=Y(Math.min(k.o,k.c)),op=k.live?.55:1;
+    cd+=`<g opacity="${op}"><line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Y(k.h).toFixed(1)}" y2="${Y(k.l).toFixed(1)}" stroke="${col}" stroke-width="1.2"/><rect x="${(x-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1.2,y2-y1).toFixed(1)}" rx=".6" fill="${col}"${k.live?` stroke="${col}" stroke-dasharray="2 1.5" fill-opacity=".35"`:""}/>`;
+    const vh=(k.v/vmax)*(VB-VT);if(k.v)cd+=`<rect x="${(x-bw/2).toFixed(1)}" y="${(VB-vh).toFixed(1)}" width="${bw.toFixed(1)}" height="${vh.toFixed(1)}" fill="${col}" opacity=".55"/>`;cd+=`</g>`});
+  // 5 周期均线
+  const ma=ks.map((_,j)=>j<4?null:ks.slice(j-4,j+1).reduce((a,k)=>a+k.c,0)/5);let mp=ma.map((v,j)=>v==null?null:X(j).toFixed(1)+","+Y(v).toFixed(1)).filter(Boolean);
+  if(mp.length>1)cd+=`<polyline points="${mp.join(" ")}" fill="none" stroke="#e8bd5c" stroke-width="1.3" stroke-linejoin="round" opacity=".9"/>`;
+  return`<svg viewBox="0 0 ${W} ${Hh}" class="mc" role="img" aria-label="K 线和成交量">${g}${cd}<text x="${L+2}" y="${VT+7}" class="ax">成交量</text>${mp.length>1?`<text x="${L+2}" y="${T+8}" class="ax" style="fill:#e8bd5c">均线 5</text>`:""}</svg>`}
+function posLine(i){const c=G.C[i],h=G.hold[P][i];if(i===P)return`<div class="pos">你自持 <b>${h}</b> 股 · 累计分红 <b class="up">+${f0(G.divs[i])}</b></div>`;
+  if(!h)return`<div class="pos dim">你还没有持有它的股票${G.divs[i]?` · 累计分红 <b>+${f0(G.divs[i])}</b>`:""}</div>`;
+  const val=h*c.px,pl=val-G.cost[i],pc=G.cost[i]>0?pl/G.cost[i]*100:0;
+  return`<div class="pos">持有 <b>${h}</b> 股 · 成本 <b>${f0(G.cost[i])}</b> · 市值 <b>${f0(val)}</b> · <span class="${pl>=0?"up":"dn"}">${pl>=0?"浮盈":"浮亏"} <b>${pl>=0?"+":"−"}${f0(Math.abs(pl))}</b> (${pl>=0?"+":"−"}${Math.abs(pc).toFixed(0)}%)</span> · 分红 <b>+${f0(G.divs[i])}</b></div>`}
 function marketChart(){const W=320,Hh=128,L=6,R=40,T=10,B=10;const all=[...Array(N)].map((_,i)=>series(i)),n=Math.max(...all.map(a=>a.length));
   const sel=chartSel>=0&&all[chartSel].length?chartSel:-1,scope=sel>=0?[all[sel]]:all;let lo=Math.min(...scope.flat()),hi=Math.max(...scope.flat());
   const pad=(hi-lo)*.12||hi*.1||1;lo=Math.max(0,lo-pad);hi+=pad;const X=k=>L+(n>1?k/(n-1):1)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(Hh-T-B);
@@ -957,6 +1044,7 @@ function marketChart(){const W=320,Hh=128,L=6,R=40,T=10,B=10;const all=[...Array
   let head;if(sel>=0){const a=all[sel],c=G.C[sel],ch=a.length>1?(a[a.length-1]/a[0]-1)*100:0;
     head=`<div class="mh">${embTag(sel,16)}<b>公司 ${LET[sel]}</b><span class="num">${c.alive?f0(c.px):"—"}</span><span class="chip" style="background:${ch>=0?UPC:DNC}">${ch>=0?"▲":"▼"}${Math.abs(ch).toFixed(0)}%</span><span class="mhi">高 ${f0(Math.max(...a))} · 低 ${f0(Math.min(...a))}</span></div>`}
   else head=`<div class="mh"><b>股价走势</b><span class="mhi">点下面任意一家单独看</span></div>`;
+  if(sel>=0)return`<div class="mkt one" data-chart="1">${head}${kChart(sel)}<div class="mx"><span>近 ${Math.min(30,G.k[sel].length+1)} 个周期</span><span>点这里返回总览</span></div>${posLine(sel)}</div>`;
   return`<div class="mkt${sel>=0?" one":""}" data-chart="1">${head}<svg viewBox="0 0 ${W} ${Hh}" class="mc" role="img" aria-label="六家公司的股价走势"><defs>${defs}<clipPath id="mclip"><rect x="0" y="${T-4}" width="${W-R+5}" height="${Hh-T-B+8}"/></clipPath></defs>${g}<g clip-path="url(#mclip)">${lines}</g></svg><div class="mx"><span>第 1 周期</span><span>现在</span></div></div>`}
 function stocksHtml(){
   if(!unlocked())return`<p class="note" style="text-align:center;padding:30px 0">股市在第一次结算后开放</p>`;
@@ -970,12 +1058,12 @@ function stocksHtml(){
     h+=`<div class="srow${c.alive?"":" dead"}${chartSel===i?" sel":""}" data-row="${i}"><svg viewBox="-30 -30 60 60" width="46" height="46">${c.alive?`<circle r="28" fill="#232c30"/>`+ring(i,23,7):""}<circle r="15.5" fill="${c.alive?COL[i]:"#a8a29a"}" stroke="#3b3029" stroke-width="2"/>${emb(i,1)}</svg><div>
       <div class="nm">${embTag(i,16)}公司 ${LET[i]}${tag?`<span class="tag">${tag}</span>`:""}</div>
       <div class="pr"><b>${c.alive?f0(c.px):"—"}</b><span class="chip" style="background:${ch>=0?UPC:DNC}">${ch>=0?"▲":"▼"}${Math.abs(ch).toFixed(1)}%</span>${spark(i)}</div>
-      <div class="mt"><span style="color:#ef5a4c">■</span> ${i===P?"自持":"你"} <b>${mine}</b> · <span style="color:#bbb">□</span> 流通 <b>${G.pool[i]}</b>${own?" · ?":""}</div></div>
+      <div class="mt"><span style="color:#ef5a4c">■</span> ${i===P?"自持":"你"} <b>${mine}</b> · <span style="color:#bbb">□</span> 流通 <b>${G.pool[i]}</b>${own?" · ?":""}${i!==P&&mine>0&&c.alive?(()=>{const pl=mine*c.px-G.cost[i];return` · <b class="${pl>=0?"up":"dn"}">${pl>=0?"+":"−"}${f0(Math.abs(pl))}</b>`})():""}</div></div>
       <div class="ac"><button class="tb red" data-a="b" data-t="${i}" ${cb?"":"disabled"} aria-label="买入"><svg class="bi" style="width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><use href="#ic-cart"/></svg>买</button><button class="tb green" data-a="s" data-t="${i}" ${cs?"":"disabled"} aria-label="卖出"><svg class="bi" style="width:18px;height:18px"><use href="#ic-coin"/></svg>卖</button></div></div>`}
   return h;
 }
 function onStock(e){const b=e.target.closest("[data-a]");
-  if(!b){const row=e.target.closest("[data-row]"),ch=e.target.closest("[data-chart]");if(row||ch){chartSel=row&&+row.dataset.row!==chartSel?+row.dataset.row:-1;sfx.click();renderPanel()}return}
+  if(!b){const row=e.target.closest("[data-row]"),ch=e.target.closest("[data-chart]");if(row||ch){chartSel=row&&+row.dataset.row!==chartSel?+row.dataset.row:-1;sfx.click();renderPanel();const box=e.currentTarget;if(row&&box&&box.scrollTo)box.scrollTo({top:0,behavior:"smooth"});const sh=$("shB");if(row&&sh&&sh.contains(row)===false&&sh.scrollTo)sh.scrollTo({top:0,behavior:"smooth"})}return}
   if(b.disabled)return;const t=+b.dataset.t,r=b.dataset.a==="b"?buy(P,t,qty):sell(P,t,qty);
   if(r.startsWith("买入")){sfx.buy();fx.pop(t,"+"+r.split(" ")[2]+" 股","blue")}else if(r.startsWith("卖出")){sfx.sell();fx.pop(P,"+"+r.split("收入 ")[1])}else sfx.lose();
   toast(r);if(G.over)setTimeout(end,600);dirty=true}
@@ -1042,8 +1130,11 @@ function rebuildTick(){const it=tick.slice(0,8),h=it.map(n=>`<span class="k-${n.
 function toast(t){tick.unshift({k:"Good",t});tick=tick.slice(0,12);rebuildTick()}
 function pump(){if(G.news.length===newsSeen)return;const fr=G.news.slice(newsSeen);newsSeen=G.news.length;for(const n of fr){tick.unshift(n);if(n.k==="Dump"&&panel!=="stock")badge++}tick=tick.slice(0,12);rebuildTick();const b=$("badge");b.hidden=!badge;b.textContent=badge}
 // 卡片
-function card(ban,title,body,btn,cb,color){$("cB").textContent=ban;$("cB").style.background=color||"#c8604c";$("cT").textContent=title;$("cD").textContent=body;$("cBtn").textContent=btn;cardCb=cb;const c=document.querySelector(".card");c.style.animation="none";void c.offsetWidth;c.style.animation="";$("ov").classList.add("on")}
-$("cBtn").onclick=()=>{sfx.click();$("ov").classList.remove("on");const cb=cardCb;cardCb=null;if(cb)cb();dirty=true};
+function card(ban,title,body,btn,cb,color){$("cB").textContent=ban;$("cB").style.background=color||"#c8604c";$("cT").textContent=title;$("cD").textContent=body;
+  const list=typeof btn==="string"?[{t:btn,cb}]:btn,box=$("cBtns");box.innerHTML="";
+  list.forEach((o,k)=>{const b=document.createElement("button");b.className="tb disp "+(o.ghost?"ghost":"gold");b.disabled=!!o.dis;b.innerHTML=`<span>${o.t}</span>${o.sub?`<small>${o.sub}${o.dis?" · 现金不足":""}</small>`:""}`;
+    b.onclick=()=>{sfx.click();$("ov").classList.remove("on");if(o.cb)o.cb();dirty=true;renderPanel()};box.appendChild(b)});
+  const c=document.querySelector(".card");c.style.animation="none";void c.offsetWidth;c.style.animation="";$("ov").classList.add("on")}
 function end(){if($("ov").classList.contains("on"))return;(G.win?sfx.win:sfx.boom)();const r=rank();let b=G.why+"\n\n";r.forEach((i,k)=>{b+=(k+1)+". 公司 "+LET[i]+(i===P?"（你）":"")+"："+(G.C[i].alive?"总资产 "+f0(worth(i))+(G.C[i].ctrl>=0?"，被 "+LET[G.C[i].ctrl]+" 收购":""):"破产")+"\n"});
   card(G.win?"胜利":"结束",G.win?"整座岛都是你的":"这局输了",b,"再来一局",()=>{begin();$("title").classList.remove("off")},G.win?"#4f9474":"#c8604c")}
 function begin(){newGame();timer=0;paused=true;started=false;selected=0;shownEv=0;newsSeen=0;badge=0;tick=[];shownCash=G.C[P].cash;schedAi();closePanel();staticWorld();animWorld();ambient();pinsWorld();fitView();dirty=true}
@@ -1054,21 +1145,22 @@ $("go").onclick=()=>{sfx.win();$("title").classList.add("off");started=true;paus
 function loop(now){const dt=Math.min(.25,(now-last)/1000);last=now;const open=$("ov").classList.contains("on");
   if(started&&!paused&&!G.over&&!open){const before=Math.ceil(CYCLE-timer);timer+=dt*speed;if(Math.ceil(CYCLE-timer)!==before&&CYCLE-timer<=3.5&&CYCLE-timer>0)sfx.tick();
     for(let i=1;i<N;i++)if(!aiDone[i]&&timer>=aiAt[i]){aiDone[i]=true;if(G.C[i].alive&&G.C[i].ctrl!==P){aiStock(i);dirty=true}}
+    if(G.nextEv&&!G.over&&G.cycle>=G.nextEv.c&&timer>=G.nextEv.t&&aliveCount()>0)rollEvent();
     if(timer>=CYCLE){timer=0;const cy=G.cycle,was=G.C.map(c=>c.alive),wasCtrl=G.C.map(c=>c.ctrl);const r=settle();schedAi();
       if(r&&G.C[P].alive){const p=r.after-r.before;fx.pop(P,sg(p),p>=0?"":"bad");if(r.div>0){fx.coins(Math.min(10,3+Math.round(r.div/30)));setTimeout(()=>fx.pop(P,"分红 +"+f0(r.div),"blue"),380)}(p>=0?sfx.coin:sfx.lose)();
         add(p>=0?"Good":"Warning","第 "+cy+" 周期结算：现金 "+sg(p)+"（卖给下家 "+r.sold+" 件，分红 +"+f0(r.div)+"）")}
       let died=false;G.C.forEach((c,i)=>{if(was[i]&&!c.alive){died=true;fx.pop(i,"破产","bad");crowd(i,true,7)}});if(died){fx.shake();sfx.boom()}
       staticWorld();animWorld();
       if(G.over)setTimeout(end,900);
-      else if(G.evSerial!==shownEv){shownEv=G.evSerial;sfx.alarm();if(G.ev==="人才流失"&&G.evT>=0)crowd(G.evT,true,4);setTimeout(()=>card("突发事件 · 第 "+G.cycle+" 周期",G.ev,G.evd+"\n\n股价影响已经生效，生产影响持续到下次结算。","知道了",null),died?700:0)}
       dirty=true}}
   {const tgt=$("title").classList.contains("off")?0:1;if(menuK!==tgt){menuK+=Math.sign(tgt-menuK)*Math.min(Math.abs(tgt-menuK),dt/1.3);fitView();if(menuK===0||menuK===1)pinsWorld()}}
+  if(G.cur)for(const c of G.C){const cu=G.cur[c.id];if(c.alive&&cu){if(c.px>cu.h)cu.h=c.px;if(c.px<cu.l)cu.l=c.px}}
   moveTrucks(dt*(started&&!paused&&!G.over?Math.min(speed,2):0.0001));hud(dt);pump();if(tw>0){tx-=dt*70;if(-tx>=tw)tx+=tw;$("run").style.transform=`translateX(${tx+70}px)`}
   if(dirty){dirty=false;pinsWorld();renderPanel()}
   requestAnimationFrame(loop)}
 setInterval(()=>{dirty=true},700);
 begin();requestAnimationFrame(loop);
-window.__cr={get G(){return G},toScreen,SITE,animWorld,staticWorld,pinsWorld,fx,crowd};
+window.__cr={get G(){return G},rollEvent,toScreen,SITE,animWorld,staticWorld,pinsWorld,fx,crowd};
 }
 </script>
 </body>
