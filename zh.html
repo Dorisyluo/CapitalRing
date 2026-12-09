@@ -366,6 +366,12 @@ body:has(#title:not(.off)) #L2{opacity:0}
 .card .cbs .tb.gold{color:#2a2018;border:0;box-shadow:0 4px 0 #a87a2a}
 .card .cbs .tb.ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);box-shadow:0 3px 0 rgba(0,0,0,.35);color:#f3ead8;min-height:48px}
 .card .cbs .tb:disabled{opacity:.45}
+
+/* 进货来源 */
+.dial.src .seg{display:flex;gap:4px;padding:4px;margin:8px 0 6px;border-radius:12px;background:rgba(0,0,0,.25)}
+.dial.src .seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:#d9cfbf;font:700 13.5px "Noto Sans SC",Nunito,sans-serif;cursor:pointer;padding:4px 6px}
+.dial.src .seg button.on{background:#e8bd5c;color:#2a2018}
+.dial.src .seg button:disabled{opacity:.35;cursor:default}
 /* 底部按钮：和右上角同一套的深色圆钮 + 暖白线性图标 */
 .dock{gap:14px}
 .dock button{width:66px;height:66px;border-radius:50%;background:rgba(28,36,40,.74);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 20px rgba(10,20,25,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;transition:transform .12s,background .12s}
@@ -423,6 +429,8 @@ function newGame(){
   G.cur=G.C.map(c=>({o:c.px,h:c.px,l:c.px,v:0}));G.nextEv={c:2,t:14};
   add("Info","开局：六家公司各 100 名员工，设备全新。股市在第一次结算后开放。");
 }
+// 进货来源：auto 谁便宜买谁；up 只买上家（不够再去商城补）；mkt 全部去商城
+const srcUp=(c,u)=>u.alive&&(c.src==="up"||(c.src!=="mkt"&&u.price<mkt()));
 const up=i=>(i+N-1)%N,down=i=>(i+1)%N,mkt=()=>K.MarketPrice*G.mm,unlocked=()=>G.cycle>=2,L=c=>"公司 "+LET[c.id];
 function add(k,t){G.news.push({c:G.cycle,k,t});if(G.news.length>300)G.news.shift()}
 const cap=c=>c.alive?Math.floor(c.emp*K.ProdPerEmp*(.55+.45*c.equip)*c.tech*c.capMod):0;
@@ -494,7 +502,7 @@ function settle(){
   const R=G.C.map(c=>({rev:0,cUp:0,cMk:0,wages:0,stor:0,div:0,int:0,prod:0,sold:0,fUp:0,fMk:0,waste:0,before:c.cash,after:0}));
   const order=[0,1,2,3,4,5];for(let i=5;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
   const prod=Array(N).fill(0);
-  for(const i of order){const c=G.C[i];if(!c.alive)continue;let need=Math.max(0,Math.min(c.plan,cap(c)));const u=G.C[up(i)],useUp=u.alive&&u.price<mkt(),unit=useUp?u.price:mkt();
+  for(const i of order){const c=G.C[i];if(!c.alive)continue;let need=Math.max(0,Math.min(c.plan,cap(c)));const u=G.C[up(i)],useUp=srcUp(c,u),unit=useUp?u.price:mkt();
     need=Math.min(need,Math.floor(Math.max(0,c.cash+200)/Math.max(.1,unit)));let fu=0;
     if(useUp){fu=Math.min(need,u.goods);u.goods-=fu;const pay=fu*u.price;c.cash-=pay;u.cash+=pay;R[i].cUp+=pay;R[u.id].rev+=pay;R[u.id].sold+=fu}
     const fm=need-fu,mp=fm*mkt();c.cash-=mp;R[i].cMk+=mp;R[i].fUp=fu;R[i].fMk=fm;prod[i]=need;c.lastPlan=need}
@@ -1083,11 +1091,14 @@ function opsHtml(){
     <p class="note">给下家报价 <b>${f0(c.price)}</b>。你持有 <b>${G.hold[P][selected]}</b> 股，流通池里有 <b>${G.pool[selected]}</b> 股。买到 <b>51</b> 股就能收购它。</p>
     ${selected===1?'<p class="note">B 是你的下家：你的报价低于商城价时它就买你的货。</p>':selected===5?'<p class="note">F 是你的上家：它报价比商城低时，你自动向它进货。</p>':""}
     <button class="tb gold" style="width:100%;margin-top:8px" id="goStock">去股市</button>`;
-  const cp=cap(k);if(k.plan>cp)k.plan=cp;const unit=u.alive&&u.price<mkt()?u.price:mkt();
+  const cp=cap(k);if(k.plan>cp)k.plan=cp;const unit=srcUp(k,u)?u.price:mkt();
   h+=`<div class="stat" style="grid-template-columns:repeat(5,minmax(0,1fr))"><div><b style="color:var(--gold)">${f0(k.cash)}</b><span><svg><use href="#ic-coin"/></svg></span></div><div><b>${k.emp}</b><span><svg><use href="#ic-ppl"/></svg></span></div><div><b>${f0(k.px)}</b><span><svg><use href="#ic-chart"/></svg></span></div><div><b style="${k.equip<.6?"color:#d33a2c":""}">${Math.round(k.equip*100)}%</b><span><svg><use href="#ic-wrench"/></svg></span></div><div><b>${k.goods}</b><span><svg><use href="#ic-box"/></svg></span></div></div>
   <div class="dial"><div class="r"><span class="ih"><svg><use href="#ic-box"/></svg>加工量</span><b id="pV">${k.plan}<small style="font-size:14px;color:var(--dim)"> / ${cp}</small></b></div><div class="sl"><button class="stp" data-t="plan" data-d="-1" aria-label="加工量减 1">−</button><input type="range" id="plan" min="0" max="${Math.max(1,cp)}" step="1" value="${k.plan}"><button class="stp" data-t="plan" data-d="1" aria-label="加工量加 1">+</button></div><div class="t" id="est">预计进货 ${f0(k.plan*unit)} · 工资 ${f0(k.emp*G.wage)}（${k.emp} 人）</div></div>
   <div class="dial"><div class="r"><span class="ih"><svg><use href="#ic-tag"/></svg>报价 → ${d.alive?LET[d.id]:"—"}</span><b id="rV">${f0(k.price)}</b></div><div class="sl"><button class="stp" data-t="price" data-d="-1" aria-label="报价减 1">−</button><input type="range" id="price" min="${Math.round(K.MarketPrice*.5*F)}" max="${Math.round(K.MarketPrice*1.2*F)}" step="1" value="${Math.round(k.price*F)}"><button class="stp" data-t="price" data-d="1" aria-label="报价加 1">+</button></div><div class="t${k.price<mkt()?"":" bad"}" id="rH">${k.price<mkt()?"低于商城价 "+f0(mkt())+"，下家会买你的货":"不低于商城价 "+f0(mkt())+"，下家会去商城买"}</div></div>
-  <p class="note" style="margin:0 0 10px">上家 ${LET[u.id]}：${u.alive?"报价 "+f0(u.price)+(u.price<mkt()?"，自动向它进货":"，不如商城"):"已破产，只能去商城"} · 下家 ${LET[d.id]}：${d.alive?"上周期加工 "+d.lastPlan+" 件":"已破产，没人买你的货"}</p>
+  <div class="dial src"><div class="r"><span class="ih"><svg><use href="#ic-box"/></svg>进货来源</span></div>
+    <div class="seg" id="srcSeg">${[["auto","自动"],["up","只买上家 "+LET[u.id]],["mkt","只买商城"]].map(([v,t])=>`<button data-s="${v}" class="${(k.src||"auto")===v?"on":""}"${v==="up"&&!u.alive?" disabled":""}>${t}</button>`).join("")}</div>
+    <div class="t">${!u.alive?"上家 "+LET[u.id]+" 已破产，只能去商城买":(k.src||"auto")==="auto"?"上家 "+LET[u.id]+" 报价 "+f0(u.price)+"，商城 "+f0(mkt())+"："+(u.price<mkt()?"现在向上家进货":"现在去商城进货"):k.src==="up"?"只向上家 "+LET[u.id]+" 进货（报价 "+f0(u.price)+"），它的货不够才去商城补"+(u.price>=mkt()?"。它比商城贵，等于在给它送钱":""):"全部去商城买（"+f0(mkt())+"），上家 "+LET[u.id]+" 一件也卖不给你"}</div></div>
+  <p class="note" style="margin:0 0 10px">下家 ${LET[d.id]}：${d.alive?"上周期加工 "+d.lastPlan+" 件，你的报价低于商城它才买你的":"已破产，没人买你的货"}</p>
   <div class="duo"><button class="tb" id="hire" aria-label="招聘 10 人"><svg class="bi"><use href="#ic-add"/></svg>10 <small>¥${f0(10*K.Hire)}</small></button><button class="tb red" id="fire" aria-label="裁员 10 人"><svg class="bi"><use href="#ic-rem"/></svg>10 <small>股价▼</small></button></div>`;
   if(k.id!==P)h+=`<p class="note" style="margin-top:10px">${k.manual?"你在亲自经营它。":"它目前由原管理层自动经营；你一动滑块就改为亲自经营。"}它的现金仍归它自己，但分红照股份分给你。</p>`;
   else if(G.rep){const r=G.rep;h+=`<div class="rcpt"><h4>第 ${G.cycle-1} 周期结算</h4><div><span>卖给下家 ×${r.sold}</span><span class="p">+${f0(r.rev)}</span></div><div><span>进货 上家×${r.fUp} 商城×${r.fMk}</span><span class="m">-${f0(r.cUp+r.cMk)}</span></div><div><span>工资 · 仓储${r.int?" · 利息":""}</span><span class="m">-${f0(r.wages+r.stor+r.int)}</span></div><div><span>系统分红</span><span class="p">+${f0(r.div)}</span></div>${r.waste?`<div><span>库存溢出报废 ×${r.waste}</span><span>!</span></div>`:""}<div class="tot"><span>合计</span><span class="${r.after>=r.before?"p":"m"}">${sg(r.after-r.before)}</span></div></div>`}
@@ -1096,13 +1107,14 @@ function opsHtml(){
 function bindOps(){
   const k=cmd();document.querySelectorAll("#shB [data-c]").forEach(b=>b.onclick=()=>{sfx.click();selected=+b.dataset.c;renderPanel();pinsWorld()});
   const gs=$("goStock");if(gs)gs.onclick=()=>{sfx.click();openPanel("stock")};
-  if(!k)return;const cp=cap(k),u=G.C[up(k.id)],unit=u.alive&&u.price<mkt()?u.price:mkt(),pl=$("plan"),pr=$("price");setP(pl);setP(pr);
+  if(!k)return;const cp=cap(k),u=G.C[up(k.id)],unit=srcUp(k,u)?u.price:mkt(),pl=$("plan"),pr=$("price");setP(pl);setP(pr);
   pl.oninput=()=>{k.plan=+pl.value;k.manual=true;setP(pl);$("pV").innerHTML=k.plan+`<small style="font-size:14px;color:var(--dim)"> / ${cp}</small>`;$("est").textContent="预计进货 "+f0(k.plan*unit)+" · 工资 "+f0(k.emp*G.wage)+"（"+k.emp+" 人）";sfx.tick()};
   pr.oninput=()=>{k.price=+pr.value/F;k.manual=true;setP(pr);$("rV").textContent=f0(k.price);const ok=k.price<mkt();$("rH").className="t"+(ok?"":" bad");$("rH").textContent=ok?"低于商城价 "+f0(mkt())+"，下家会买你的货":"不低于商城价 "+f0(mkt())+"，下家会去商城买";sfx.tick()};
   // −/+ 步进：点一下 1 格，按住连续
   document.querySelectorAll("#shB .stp").forEach(b=>{let tm=null,iv=null;const el=$(b.dataset.t),step=()=>{const v=Math.max(+el.min,Math.min(+el.max,+el.value+ +b.dataset.d));if(v!==+el.value){el.value=v;el.dispatchEvent(new Event("input"))}};
     const stop=()=>{clearTimeout(tm);clearInterval(iv);tm=iv=null;dirty=true};b.onpointerdown=e=>{e.preventDefault();step();tm=setTimeout(()=>{iv=setInterval(step,70)},350)};b.onpointerup=b.onpointerleave=b.onpointercancel=stop;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();step();dirty=true}}});
   pl.onchange=pr.onchange=()=>{dirty=true};
+  document.querySelectorAll("#srcSeg button").forEach(b=>b.onclick=()=>{if(b.disabled)return;k.src=b.dataset.s;k.manual=true;sfx.click();renderPanel()});
   $("hire").onclick=()=>{const r=hire(k.id,10);if(r.includes("招聘")){sfx.buy();crowd(k.id,false);setTimeout(animWorld,4600)}else sfx.lose();toast(r);renderPanel()};
   $("fire").onclick=()=>{const r=fire(k.id,10);sfx.lose();if(r.includes("裁员")){fx.pop(k.id,"股价 ▼","bad");crowd(k.id,true);animWorld()}toast(r);renderPanel()};
 }
