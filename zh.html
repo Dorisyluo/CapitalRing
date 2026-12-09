@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>资本环</title>
+<meta name="claude:search" content="资本环是一款实时经营收购游戏：六家公司 A 到 F 在一座等距玩具海岛上首尾相连组成供应环。玩家经营 A，设定产量、给下家的报价和员工，在股市买入对手的流通股，持股过半就收购它。收购全部五家直接获胜，否则 40 个周期后按总资产排名。画面是黄昏光照的微缩海岛，货车沿环路运货，烟囱冒烟，弱小的公司头顶乌云并标出可收购。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 一眼想玩的玩具海岛商战，正向、扩张、收购
+   IDEA: 桌上的微缩沙盘，六家工厂是手办，你要把整座岛变成自己的
+   PICTURE: 全屏等距海岛，随局势变化：冒烟、货车、乌云、控股旗、废墟
+   COLOUR and TYPE: 黄昏暖光、奶油色面板、深棕描边、饱和的公司色；站酷庆科黄油体 + Fredoka 数字
+   LAYOUT: 场景铺满全屏；左上公司卡、正中时钟、右上速度；底部四个图标按钮打开抽屉；宽屏右侧常驻股市 */
+:root{color-scheme:light;--cream:#fbf5ea;--cream2:#f1e7d6;--ink:#3b3029;--dim:#8a7b6c;--gold:#b97f2a;--up:#c8604c;--dn:#4f9474;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-user-select:none;user-select:none}
+html,body{height:100%;margin:0;overflow:hidden;background:#1f6f86;color:var(--ink);font:15px/1.45 "Noto Sans SC",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.num{font-family:Fredoka,"Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums}
+.disp{font-family:"Noto Sans SC",sans-serif;font-weight:900;letter-spacing:.02em}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid #ffcf5a;outline-offset:2px}
+.pnl{background:var(--cream);border:2.5px solid var(--ink);border-radius:22px;box-shadow:0 4px 0 rgba(59,48,41,.35),0 12px 30px rgba(40,25,10,.18)}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:14px;font-weight:700;color:#fff;border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--ink);transition:transform .06s,box-shadow .06s;background:#5f8fb4}
+.tb:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 var(--ink)}
+.tb:disabled{filter:grayscale(.8);opacity:.5;cursor:default}
+.tb.red{background:#c8604c}.tb.green{background:#4f9474}.tb.gold{background:#e8bd5c;color:var(--ink)}.tb.purple{background:#8f7bb0}.tb.orange{background:#d39a4c}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ic-ops" viewBox="0 0 100 100"><g fill="var(--ic,#fff)" stroke="#3b3029" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"><path d="M18 82V46l20 12V46l20 12V30h14v52z"/><rect x="60" y="14" width="10" height="20" rx="2"/><path d="M28 70h8M46 70h8"/></g></symbol>
+  <symbol id="ic-stock" viewBox="0 0 100 100"><g fill="var(--ic,#fff)" stroke="#3b3029" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"><path d="M16 84h70" fill="none"/><rect x="22" y="48" width="12" height="26" rx="2"/><path d="M28 40v8M28 74v6" fill="none"/><rect x="44" y="30" width="12" height="32" rx="2" fill="#fbf5ea"/><path d="M50 20v10M50 62v8" fill="none"/><rect x="66" y="40" width="12" height="20" rx="2" fill="#3b3029"/><path d="M72 32v8M72 60v8" fill="none"/></g></symbol>
+  <symbol id="ic-shop" viewBox="0 0 100 100"><g fill="var(--ic,#fff)" stroke="#3b3029" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"><path d="M20 44v38h60V44"/><path d="M14 30l8-14h56l8 14v6a9 9 0 0 1-18 0 9 9 0 0 1-18 0 9 9 0 0 1-18 0 9 9 0 0 1-18 0z"/><rect x="42" y="58" width="16" height="24" rx="2"/></g></symbol>
+  <symbol id="ic-log" viewBox="0 0 100 100"><g fill="var(--ic,#fff)" stroke="#3b3029" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"><path d="M26 16h42l12 12v56H26z"/><path d="M68 16v12h12" fill="none"/><path d="M36 42h32M36 54h32M36 66h20" fill="none"/><circle cx="74" cy="72" r="10" fill="#fbf5ea"/></g></symbol>
+  <symbol id="ic-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="ic-ff" viewBox="0 0 24 24"><path d="M2 5l10 7-10 7zm10 0l10 7-10 7z"/></symbol>
+  <symbol id="ic-snd" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13.5-1.5a6 6 0 010 9l-1.4-1.4a4 4 0 000-6.2zM19 5a9.5 9.5 0 010 14l-1.4-1.4a7.5 7.5 0 000-11.2z"/></symbol>
+  <symbol id="ic-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13.6.2l1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></symbol>
+  <symbol id="ic-ppl" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="17" cy="8" r="2.8" opacity=".6"/><path d="M15.5 13.6c3.3.2 6.5 2 6.5 6.4h-4.5c0-2.6-.8-4.8-2-6.4z" opacity=".6"/></symbol>
+  <symbol id="ic-add" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><path d="M19 8v8M15 12h8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+  <symbol id="ic-rem" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><path d="M15 12h8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+  <symbol id="ic-wrench" viewBox="0 0 24 24"><path d="M21 6.5a5 5 0 01-6.6 4.7L6 19.6a2 2 0 01-2.8-2.8l8.4-8.4A5 5 0 0118 2.6l-3 3 .5 2.6 2.6.5z"/></symbol>
+  <symbol id="ic-box" viewBox="0 0 24 24"><path d="M12 2l9 4.5v11L12 22l-9-4.5v-11zm0 2.2L5.4 7.5 12 10.8l6.6-3.3zM4.5 9v7.6l6.5 3.3v-7.6zm15 0L13 12.3v7.6l6.5-3.3z"/></symbol>
+  <symbol id="ic-chart" viewBox="0 0 24 24"><path d="M3 3h2v16h16v2H3zm4 12l4-5 3 3 5-7 1.6 1.2-6.4 9-3-3-2.6 3.3z"/></symbol>
+  <symbol id="ic-tag" viewBox="0 0 24 24"><path d="M3 3h8l10 10-8 8L3 11zm4.5 2.5a2 2 0 100 4 2 2 0 000-4z"/></symbol>
+  <symbol id="ic-truck" viewBox="0 0 24 24"><path d="M1 5h13v10h1V8h4.5L23 12.5V17h-2a2.5 2.5 0 01-5 0H9a2.5 2.5 0 01-5 0H1zm16 5v3h4l-2.2-3zM6.5 16a1 1 0 100 2 1 1 0 000-2zm12 0a1 1 0 100 2 1 1 0 000-2z"/></symbol>
+  <symbol id="ic-cart" viewBox="0 0 24 24"><path d="M2 3h3l2.6 11.2h11L21 7H7"/><circle cx="9" cy="19" r="2"/><circle cx="17" cy="19" r="2"/></symbol>
+  <symbol id="ic-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#e2b84a" stroke="#8a6420" stroke-width="2"/><text x="12" y="16.5" text-anchor="middle" font-family="Fredoka, Noto Sans SC, sans-serif" font-weight="700" font-size="12" fill="#6b4812">¥</text></symbol>
+</svg>
+
+<style>
+#world,.wl{position:fixed;inset:0;width:100%;height:100%;display:block;will-change:transform}
+.wl{pointer-events:none}
+#wTop{mix-blend-mode:multiply}
+.bld{cursor:pointer}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:15}
+.tilt{position:fixed;left:0;right:0;height:22vh;pointer-events:none;z-index:2;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.tilt.t{top:0;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.tilt.b{bottom:0;-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+.pop{position:absolute;transform:translate(-50%,-50%);font:700 28px Fredoka,sans-serif;color:#ffe08a;-webkit-text-stroke:5px #5a3a08;paint-order:stroke fill;animation:pop 1.7s ease-out forwards;white-space:nowrap}
+.pop.bad{color:#ff8a7a;-webkit-text-stroke-color:#5a1208}.pop.blue{color:#bfe3ff;-webkit-text-stroke-color:#16365a;font-size:22px}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
+.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translate(-7px,3px)}50%{transform:translate(6px,-3px)}75%{transform:translate(-3px,2px)}}
+</style>
+<svg id="wBack" class="wl" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect id="skyR" fill="url(#seaG)"/><image id="bkA" preserveAspectRatio="none"/></svg>
+<svg id="wSea" class="wl" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="lvA"></g></svg>
+<svg id="wIsle" class="wl" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image id="bkB" preserveAspectRatio="none"/></svg>
+<svg id="world" preserveAspectRatio="xMidYMid slice" aria-label="海岛与六家公司"><defs id="defs"></defs><g id="L0" style="display:none"></g><g id="lvB"></g><g id="L1"></g><g id="hit" opacity="0"></g><g id="Lc" pointer-events="none"></g><g id="L2"></g><g id="L3"></g></svg>
+<svg id="wTop" class="wl" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect id="tintR"/><rect id="vigR" fill="url(#vig)"/></svg>
+<div class="grade"></div><div class="grain" id="grain"></div><div class="tilt t"></div><div class="tilt b"></div>
+<div id="fx"></div>
+
+<style>
+.hud{position:fixed;left:0;right:0;top:0;z-index:10;display:flex;align-items:flex-start;gap:10px;padding:calc(var(--st) + 12px) 14px 0;pointer-events:none}
+.hud>*{pointer-events:auto}
+.me{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px}
+.me .avr{width:62px;height:62px;flex:none}
+.me b{display:block;font-size:15px;line-height:1.1}
+.me .cash{display:flex;align-items:center;gap:6px;font:700 28px/1 Fredoka,"Noto Sans SC",sans-serif;color:var(--gold)}
+.me .cash svg{width:24px;height:24px}
+.me small{display:block;color:var(--dim);font-size:12px}
+.meline{display:flex;gap:10px;margin-top:2px}.meline span{display:flex;align-items:center;gap:3px;color:var(--dim)}.meline svg{width:16px;height:16px;fill:currentColor}.meline b{font-size:15px;color:var(--ink)}
+.clk{display:flex;align-items:center;gap:10px;padding:6px 18px 6px 8px;margin:0 auto;border-radius:40px}
+.clk svg{width:50px;height:50px}
+.clk b{font-size:24px;line-height:1}
+.clk small{display:block;color:var(--dim);font-size:12px}
+.spd{display:flex;gap:6px}
+.spd button{width:46px;height:46px;border-radius:14px;background:var(--cream);border:2.5px solid var(--ink);box-shadow:0 3px 0 rgba(59,48,41,.45);display:grid;place-items:center;color:var(--ink)}
+.spd button svg{width:20px;height:20px;fill:currentColor}
+.spd button.on{background:#e8bd5c}
+@media(max-width:640px){
+  .hud{flex-wrap:wrap;gap:8px}
+  .me{flex:1;gap:8px;padding:6px 10px 6px 6px}.me .avr{width:46px;height:46px}.me b{white-space:nowrap}.meline span:nth-child(2){display:none}.me .cash{font-size:24px}.meline{gap:6px}.meline b{font-size:13px}.meline svg{width:13px;height:13px}
+  .clk{margin:0;padding:4px 12px 4px 6px}.clk svg{width:42px;height:42px}.clk b{font-size:20px}
+  .spd{order:3;width:100%;justify-content:flex-end}.spd button{width:40px;height:40px}
+}
+</style>
+<header class="hud">
+  <div class="me pnl"><svg class="avr" id="meRing" viewBox="-30 -30 60 60" aria-label="你的股权"></svg><div><b>公司 A · 你</b><div class="cash"><svg><use href="#ic-coin"/></svg><span class="num" id="cash">550</span></div><div class="meline"><span><svg><use href="#ic-ppl"/></svg><b class="num" id="emp">100</b></span><span><svg><use href="#ic-wrench"/></svg><b class="num" id="eq">100%</b></span><span><svg><use href="#ic-chart"/></svg><b class="num" id="rk">#1</b></span></div><small id="worth" hidden></small></div></div>
+  <div class="clk pnl"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="19" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7"/><circle id="pie" cx="25" cy="25" r="19" fill="none" stroke="#d39a4c" stroke-width="7" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 25 25)"/><text id="secs" x="25" y="31" text-anchor="middle" font-family="Fredoka, Noto Sans SC, sans-serif" font-weight="700" font-size="16" fill="#f3ead8">30</text></svg><div><b class="disp" id="cyc">第 1 / 40 周期</b><small id="evleft">下次事件 5:00</small></div></div>
+  <div class="spd" id="spd"><button data-s="0" aria-label="暂停"><svg><use href="#ic-pause"/></svg></button><button data-s="1" aria-label="正常速度"><svg><use href="#ic-play"/></svg></button><button data-s="3" aria-label="三倍速"><svg><use href="#ic-ff"/></svg></button><button id="mute" aria-label="声音"><svg><use href="#ic-snd"/></svg></button></div>
+</header>
+
+<style>
+.dock{position:fixed;left:50%;bottom:calc(var(--sb) + 44px);transform:translateX(-50%);z-index:10;display:flex;gap:12px}
+.dock button{position:relative;width:74px;height:74px;border-radius:24px;border:2.5px solid var(--ink);background:var(--cream);box-shadow:0 4px 0 rgba(59,48,41,.5),0 10px 24px rgba(40,25,10,.2);display:grid;place-items:center;transition:transform .06s}
+.dock button::after{content:"";position:absolute;left:14px;right:14px;bottom:8px;height:5px;border-radius:3px;background:var(--ic);opacity:.0}
+.dock button.on::after{opacity:1}
+.dock button:active{transform:translateY(5px)}
+.dock button svg{width:60px;height:60px;position:relative;overflow:visible}
+.dock button.on{background:#fff;transform:translateY(-3px)}
+.dock i{position:absolute;top:-10px;right:-10px;min-width:26px;height:26px;border-radius:13px;background:#c8604c;border:3px solid #fff;color:#fff;font:700 13px/20px Fredoka;font-style:normal;padding:0 4px;text-align:center}
+.tick{position:fixed;left:0;right:0;bottom:0;z-index:9;height:calc(34px + var(--sb));padding-bottom:var(--sb);background:rgba(59,48,41,.78);overflow:hidden;white-space:nowrap}
+.tick .lb{position:absolute;left:0;top:0;height:34px;line-height:34px;padding:0 12px;background:#c8604c;color:#fff;font-weight:900;font-size:13px;z-index:1}
+.tick .run{position:absolute;top:0;left:0;height:34px;line-height:34px;font-size:14px;color:#fff;will-change:transform}
+.tick span{margin-right:48px}
+.k-Dump{color:#7fe3b4}.k-Event{color:#ffd76a}.k-Bankrupt{color:#ff8a7a;font-weight:900}.k-Warning{color:#ffc48a}.k-Good{color:#bfe3ff}.k-Info{color:#e8dcc8}
+@media(max-width:640px){.dock{gap:10px}.dock button{width:68px;height:68px;border-radius:20px}.dock button svg{width:52px;height:52px}}
+</style>
+<nav class="dock" id="dock">
+  <button data-p="ops" style="--ic:#d8695a" aria-label="经营"><svg viewBox="0 0 24 24" class="li"><path d="M3 20.5h18"/><path d="M4.5 20.5V11l5 3.2V11l5 3.2V8h2.2l.8-4h2l.8 4v12.5"/><path d="M8 17.5h2M12.5 17.5h2"/></svg></button>
+  <button data-p="stock" style="--ic:#5c9bcb" aria-label="股市"><svg viewBox="0 0 24 24" class="li"><path d="M3 20.5h18"/><polyline points="3.5,16.5 8.5,10.5 12.5,13.5 19,6"/><path d="M14.5 6H19v4.5"/></svg><i id="badge" hidden>0</i></button>
+  <button data-p="shop" style="--ic:#d39a4c" aria-label="商城"><svg viewBox="0 0 24 24" class="li"><path d="M4.5 11v9.5h15V11"/><path d="M3 10.5 5 4h14l2 6.5"/><path d="M3 10.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20.5v-5h4v5"/></svg></button>
+  <button data-p="log" style="--ic:#9a82c4" aria-label="战报"><svg viewBox="0 0 24 24" class="li"><path d="M5 3.5h12v17H7.2A2.2 2.2 0 0 1 5 18.3z"/><path d="M17 8h2.2v10.3a2.2 2.2 0 0 1-2.2 2.2"/><path d="M8 7.5h6M8 11h6M8 14.5h4"/></svg></button>
+</nav>
+<div class="tick"><div class="lb"><svg viewBox="0 0 24 24"><path d="M3.5 10v4h3l6 4.5v-13l-6 4.5z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>快讯</div><div class="run" id="run"></div></div>
+
+<style>
+.sheet{position:fixed;left:50%;bottom:0;z-index:20;width:min(560px,100%);max-height:min(74dvh,720px);display:flex;flex-direction:column;transform:translate(-50%,105%);transition:transform .3s cubic-bezier(.2,.9,.3,1.1);border-radius:26px 26px 0 0;border-bottom:0;padding-bottom:var(--sb)}
+.sheet.open{transform:translate(-50%,0)}
+.sh{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:3px dashed #e3d2b0}
+.sh h2{margin:0;flex:none;font-size:22px;line-height:1;color:#fff;background:var(--tab,#5f8fb4);border:2.5px solid var(--ink);border-radius:14px;padding:8px 16px 9px;box-shadow:0 3px 0 var(--ink);transform:rotate(-1.5deg)}
+.sh .sp{flex:1}
+.sh .x{width:44px;height:44px;border-radius:14px;border:3px solid var(--ink);background:#fff;font:900 22px/1 "Noto Sans SC"}
+.sb{overflow:auto;padding:12px 16px 18px;overscroll-behavior:contain}
+.side{display:none}
+@media(min-width:1100px){
+  .side{display:flex;flex-direction:column;position:fixed;right:16px;top:96px;bottom:150px;width:330px;z-index:9}
+  .side .sb{flex:1}
+  .sheet{left:16px;right:auto;top:112px;bottom:auto;transform:translateX(-120%);border-radius:26px;border-bottom:3px solid var(--ink);max-height:calc(100dvh - 270px);width:420px}
+  .sheet.open{transform:none}
+  .dock [data-p=stock]{display:none}
+}
+</style>
+<aside class="side pnl" id="side"><div class="sh"><h2 class="disp"><svg viewBox="0 0 24 24" class="li"><path d="M3 20.5h18"/><polyline points="3.5,16.5 8.5,10.5 12.5,13.5 19,6"/><path d="M14.5 6H19v4.5"/></svg>股市</h2><span class="sp"></span><div class="qty" id="qty2"></div></div><div class="sb" id="stocksSide"></div></aside>
+<section class="sheet pnl" id="sheet"><div class="sh"><h2 class="disp" id="shT">经营</h2><span class="sp"></span><div class="qty" id="qty"></div><button class="x" id="shX" aria-label="关闭">×</button></div><div class="sb" id="shB"></div></section>
+
+<style>
+.qty{display:flex;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
+.qty:empty{display:none}
+.qty button{min-width:42px;height:34px;font:700 14px Fredoka,"Noto Sans SC",sans-serif}
+.qty button.on{background:#e8bd5c}
+.srow{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:2px dashed #e3d2b0}
+.lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dim);padding:2px 0 6px}.lgd span{display:flex;align-items:center;gap:4px}.lgd i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink)}.lgd i.tk{width:3px;border-radius:1px;border:0;background:var(--ink);height:12px}
+.srow .lt{width:42px;height:42px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;color:#fff;font:900 19px "Noto Sans SC"}
+.srow .nm{font-weight:900;display:flex;gap:6px;align-items:center}
+.srow .tag{font-size:11px;padding:1px 7px;border-radius:9px;background:#e8bd5c;border:1.5px solid var(--ink);font-weight:700}
+.srow .pr{display:flex;align-items:baseline;gap:8px}
+.srow .pr b{font:700 22px Fredoka,"Noto Sans SC",sans-serif}
+.chip{font:600 12px Fredoka,"Noto Sans SC",sans-serif;color:#fff;border-radius:10px;padding:1px 7px}
+.srow .mt{font-size:12px;color:var(--dim)}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#e8dcc2;margin-top:4px;border:1.5px solid var(--ink)}
+.bar i{display:block;height:100%}
+.srow .ac{display:grid;gap:6px}
+.srow .ac .tb{min-height:36px;padding:0 12px;font-size:14px;border-radius:12px;box-shadow:0 3px 0 var(--ink)}
+.srow.dead{opacity:.4}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat div{background:var(--cream2);border:2px solid var(--ink);border-radius:14px;padding:6px 8px}
+.stat b{display:block;font:700 20px Fredoka,"Noto Sans SC",sans-serif}
+.stat span{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:4px}.stat svg{width:15px;height:15px;fill:currentColor;flex:none}
+.dial{background:#fff;border:2px solid var(--ink);border-radius:16px;padding:10px 14px;margin-bottom:10px}
+.dial .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700}
+.dial .r b{font:700 26px Fredoka,"Noto Sans SC",sans-serif;color:var(--gold)}
+.dial .t{font-size:12px;color:var(--dim)}
+.ih{display:flex;align-items:center;gap:6px}.ih svg{width:20px;height:20px;fill:var(--ink)}
+.dial .t.bad{color:var(--up);font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#e8bd5c var(--p,50%),#e8dcc2 var(--p,50%));border:2px solid var(--ink)}
+input[type=range]::-moz-range-track{height:10px;border-radius:7px;background:#e8dcc2;border:2.5px solid var(--ink)}
+input[type=range]::-moz-range-progress{height:10px;border-radius:7px;background:#ffcf5a}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sl{display:flex;align-items:center;gap:8px}.sl input{flex:1}.stp{width:40px;height:40px;flex:none;border-radius:12px;border:2.5px solid var(--ink);background:var(--cream2);font:900 22px/1 "Noto Sans SC";box-shadow:0 3px 0 var(--ink);touch-action:none}.stp:active{transform:translateY(3px);box-shadow:none}
+.bi{width:26px;height:26px;fill:#fff}.tb small{font-weight:700;opacity:.85;font-size:12px}
+.note{font-size:13px;color:var(--dim);line-height:1.6}
+.rcpt{background:#fff;border:2px dashed #c9b48a;border-radius:12px;padding:10px 14px;margin-top:14px;font-size:13px}
+.rcpt h4{margin:0 0 6px;text-align:center;font-size:15px}
+.rcpt div{display:flex;justify-content:space-between;padding:2px 0}
+.rcpt .tot{border-top:2px solid var(--ink);margin-top:4px;padding-top:6px;font-weight:900;font-size:15px}
+.p{color:var(--up)}.m{color:var(--dn)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{height:34px;padding:0 14px;border-radius:17px;border:2.5px solid var(--ink);font-weight:900;background:#fff}
+.hero{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.hero .lt{width:52px;height:52px;border-radius:16px;border:3px solid var(--ink);display:grid;place-items:center;color:#fff;font:900 26px "Noto Sans SC"}
+.hero h3{margin:0;font-size:26px;line-height:1.1}
+.hero small{color:var(--dim)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:2px solid var(--ink);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.item b{display:block}.item small{color:var(--dim);font-size:12px}
+.intel{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.lg p{margin:0;padding:6px 0;border-bottom:2px dashed #e3d2b0;font-size:13px}
+.lg .c{font:700 12px Fredoka,"Noto Sans SC",sans-serif;color:var(--dim);margin-right:6px}
+.lg .k-Dump{color:#128a5a}.lg .k-Event{color:#b8780a}.lg .k-Bankrupt{color:#d33a2c}.lg .k-Warning{color:#c0601a}.lg .k-Good{color:#2a6aa8}.lg .k-Info{color:var(--dim)}
+.rank div{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:2px dashed #e3d2b0}
+.rank b{font:700 16px Fredoka,"Noto Sans SC",sans-serif;margin-left:auto}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(30,18,10,.55)}
+.ov.on{display:flex}
+.card{width:min(520px,100%);max-height:90dvh;overflow:auto;padding:22px;animation:deal .45s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes deal{from{transform:scale(.6) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.card .ban{margin:-22px -22px 16px;padding:12px;border-radius:19px 19px 0 0;background:#c8604c;color:#fff;text-align:center;font-size:17px;border-bottom:2.5px solid var(--ink)}
+.card h3{margin:0 0 8px;text-align:center;font-size:34px;line-height:1.15}
+.card .bd{white-space:pre-line;font-size:15px;line-height:1.7}
+.card .tb{width:100%;margin-top:18px;min-height:56px;font-size:20px}
+.title{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(rgba(255,200,140,.25),rgba(40,20,10,.55))}
+.title.off{display:none}
+.title .pnl{width:min(560px,100%);padding:24px;text-align:center;max-height:94dvh;overflow:auto}
+.title .logo{width:120px;height:120px;display:block;margin:0 auto 6px}.title .logo g{transform-origin:0 0;animation:spin 30s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.title h1{margin:0;font-size:clamp(52px,13vw,84px);line-height:1;color:var(--ink);letter-spacing:.08em}
+.title .sub{color:var(--dim);margin:8px 0 14px}
+.rules{text-align:left;font-size:14px;line-height:1.75;background:var(--cream2);border:2px solid var(--ink);border-radius:16px;padding:12px 16px}
+.rules b{color:#b4553e}
+.title .tb{margin-top:16px;min-width:240px;min-height:60px;font-size:24px}
+</style>
+<div class="title" id="title"><div class="lang" role="group" aria-label="语言 Language"><a href="zh.html" data-l="zh" class="on" lang="zh">中文</a><a href="index.html" data-l="en" lang="en">EN</a></div><div class="menu">
+  <div class="brand"><svg class="logo" viewBox="-60 -60 120 120" aria-hidden="true"><circle r="44" fill="none" stroke="#e3d6bf" stroke-width="10"/><g id="logoDots"></g><circle r="20" fill="#e2b84a" stroke="#3b3029" stroke-width="3"/><text y="8" text-anchor="middle" font-family="Fredoka, Noto Sans SC, sans-serif" font-weight="700" font-size="24" fill="#6b4812">¥</text></svg><div><h1 class="disp">资本环</h1><div class="en">CAPITAL&nbsp;RING</div></div></div>
+  <div class="sub">六家公司，一条供应环。<br>把整座岛变成你的。</div>
+  <div class="mbtn"><button class="tb gold disp" id="go">开始经营</button><button class="tb ghost" id="howB" aria-expanded="false">玩法</button></div>
+  <div class="how" id="how">
+    <div class="hw"><svg viewBox="0 0 24 24" class="ri"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5l2.5-2M12 4.5l2.5 2M19.5 12l2 2.5M19.5 12l-2 2.5M4.5 12l-2-2.5M4.5 12l2-2.5"/></svg><div><b>供应环</b>从上家进货，加工后卖给下家。所有公司同时经营，每 30 秒一起结算。</div></div>
+    <div class="hw"><svg viewBox="0 0 24 24" class="ri"><path d="M3.5 12.5 11 5h8v8l-7.5 7.5z"/><circle cx="15.5" cy="8.5" r="1.4"/></svg><div><b>定价</b>报价低于商城价 200，下家才买你的货。产量和员工由你决定。</div></div>
+    <div class="hw"><svg viewBox="0 0 24 24" class="ri"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15" stroke-width="3.4"/><path d="M12 18v4"/></svg><div><b>股权圆环</b>头顶圆环是股权：你的颜色、白色可买、灰色是别人。越过底部刻度即收购。股价越高，分红越多。</div></div>
+    <div class="hw"><svg viewBox="0 0 24 24" class="ri"><path d="M4 18h16l1-10-5 4-4-7-4 7-5-4z"/><path d="M4 21h16"/></svg><div><b>获胜</b>收购全部五家直接获胜；否则 40 周期后比总资产。被收购过半或现金崩盘就出局。</div></div>
+  </div>
+  <div class="ver">6 家公司 · 40 周期 · 约 20 分钟一局</div>
+</div></div>
+<div class="ov" id="ov"><div class="card pnl"><div class="ban disp" id="cB"></div><h3 class="disp" id="cT"></h3><div class="bd" id="cD"></div><button class="tb gold disp" id="cBtn"></button></div></div>
+
+<style>
+/* ===== 去白底：深色磨砂玻璃界面 ===== */
+.pnl{--ink:#f3ead8;--dim:#b9ae9e;--cream2:rgba(255,255,255,.07);background:rgba(28,36,40,.78);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 32px rgba(10,20,25,.35);color:#f3ead8}
+.pnl .stat div,.pnl .dial,.pnl .item,.pnl .rcpt,.pnl .rules,.pnl .qty,.pnl .chips button,.pnl .stp,.pnl .sh .x{border:1px solid rgba(255,255,255,.14)!important;background:rgba(255,255,255,.06)}
+.pnl .stp{box-shadow:0 2px 0 rgba(0,0,0,.4);color:#f3ead8}
+.pnl .sh .x{color:#f3ead8;border-radius:12px}
+.pnl .qty button{color:#d9cfbf}.pnl .qty button.on{background:#e8bd5c;color:#2a2018}
+.pnl .tb{border:1px solid rgba(0,0,0,.35);box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.pnl .tb:disabled{filter:grayscale(.6) brightness(.8);opacity:.45}
+.pnl .sh{border-bottom:1px solid rgba(255,255,255,.1)}
+.pnl .sh h2{border:1px solid rgba(0,0,0,.3);box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.pnl .srow,.pnl .lg p,.pnl .rank div{border-bottom:1px solid rgba(255,255,255,.08)}
+.pnl .srow .tag{background:#e8bd5c;color:#2a2018;border:0}
+.pnl .rcpt{border-style:dashed!important}
+.pnl .rcpt .tot{border-top:1px solid rgba(255,255,255,.25)}
+.pnl .p{color:#ff9f8a}.pnl .m{color:#8fd4b0}
+.pnl .lg .k-Dump{color:#8fd4b0}.pnl .lg .k-Event{color:#ffd77a}.pnl .lg .k-Bankrupt{color:#ff9f8a}.pnl .lg .k-Warning{color:#ffc48a}.pnl .lg .k-Good{color:#a9d4ff}.pnl .lg .k-Info{color:#b9ae9e}
+.pnl .rules b{color:#ffcf8a}
+.pnl input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#e8bd5c var(--p,50%),rgba(255,255,255,.16) var(--p,50%));border:0}
+.pnl input[type=range]::-moz-range-track{background:rgba(255,255,255,.16);border:0}
+.pnl input[type=range]::-webkit-slider-thumb{background:#fbf5ea;border:2px solid #2a2018;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pnl .ih svg{fill:#f3ead8}
+.dial .t.bad{color:#ff9f8a}
+/* 面板标题：去掉彩色药丸，改成与底部按钮同款的线性图标 + 暖白字 */
+.pnl .sh h2{background:none!important;border:0!important;box-shadow:none!important;transform:none;padding:4px 2px;color:#f3ead8;font-size:21px;display:flex;align-items:center;gap:9px;letter-spacing:.04em}
+.pnl .sh h2 .li{width:26px;height:26px;fill:none;stroke:#e8bd5c;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* 招聘/裁员：深色玻璃按钮，颜色只留在图标上 */
+.pnl #hire,.pnl #fire{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);box-shadow:0 3px 0 rgba(0,0,0,.35);color:#f3ead8}
+.pnl #hire .bi{fill:#8fd4b0}.pnl #fire .bi{fill:#ff9f8a}
+.pnl #hire small{color:#e8bd5c;opacity:1}.pnl #fire small{color:#ff9f8a;opacity:1}
+.pnl #hire:hover,.pnl #fire:hover{background:rgba(255,255,255,.12)}
+
+.lgd i{border-color:rgba(255,255,255,.5)!important}.lgd i.tk{background:#f3ead8!important}
+.me .cash{color:#ffcf6a}
+.me small,.meline span{color:#b9ae9e}.meline b{color:#f3ead8}
+.clk{color:#f3ead8}
+.card .ban{border-bottom:1px solid rgba(0,0,0,.3)}
+.title{background:linear-gradient(rgba(255,200,140,.12),rgba(20,30,35,.45))}
+.title h1{color:#fbf5ea;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+.title .sub{color:#d9cfbf}
+/* 速度按钮：深色圆钮 */
+.spd button{background:rgba(28,36,40,.72);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 16px rgba(10,20,25,.3);color:#f3ead8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:50%}
+.spd button.on{background:#e8bd5c;color:#2a2018;border-color:transparent}
+.side.pnl{background:rgba(26,34,38,.95)}
+
+
+/* ===== 省电：手机上去掉整屏的背景模糊、混合模式和颗粒 ===== */
+@media(max-width:1099px),(pointer:coarse){
+ .tilt,.grain{display:none}
+ .grade{mix-blend-mode:normal;opacity:.5}
+ .pnl,.spd button,.dock button,.title .ghost,.title .hw{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .pnl{background:rgba(26,34,38,.94)}
+ .dock button,.spd button{background:rgba(28,36,40,.9)}
+
+}
+/* ===== 主菜单：岛就是封面，界面退场 ===== */
+.title{background:none!important;display:block;padding:0;pointer-events:none}
+.title::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,28,34,.72) 0%,rgba(12,28,34,.38) 34%,rgba(12,28,34,0) 58%),linear-gradient(0deg,rgba(12,28,34,.35),transparent 30%);pointer-events:none}
+.title .menu{position:absolute;left:clamp(28px,7vw,120px);top:50%;transform:translateY(-50%);width:min(430px,86vw);pointer-events:auto;color:#f3ead8;animation:menuIn .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes menuIn{from{opacity:0;transform:translateY(-46%)}}
+.title .brand{display:flex;align-items:center;gap:16px}
+.title .logo{width:92px;height:92px;margin:0;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.title h1{font-size:clamp(56px,7vw,88px)!important;line-height:.95;color:#fbf1dc!important;letter-spacing:.06em;text-shadow:0 1px 0 #d9b77a,0 2px 0 #c9a062,0 3px 0 #b88a4e,0 4px 0 #a3743d,0 5px 0 #8a5f30,0 6px 0 #6f4b25,0 14px 22px rgba(0,0,0,.45)!important}
+.title .en{font-family:Fredoka,sans-serif;font-weight:600;letter-spacing:.42em;font-size:13px;color:#e8bd5c;margin:10px 0 0 4px}
+.title .sub{color:#e6dccb!important;font-size:17px;line-height:1.6;margin:22px 0 26px!important;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.title .mbtn{display:flex;gap:12px;align-items:center}
+.title .tb{margin:0!important}
+.title #go{min-width:200px;min-height:60px;font-size:24px;border:0;box-shadow:0 5px 0 #a87a2a,0 12px 24px rgba(0,0,0,.35);color:#2a2018}
+.title #go:active{transform:translateY(3px);box-shadow:0 2px 0 #a87a2a}
+.title .ghost{min-height:60px;min-width:96px;font-size:18px;background:rgba(28,36,40,.72);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 20px rgba(0,0,0,.25);color:#f3ead8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.title .ghost[aria-expanded=true]{background:#f3ead8;color:#2a2018}
+.title .how{display:grid;gap:8px;margin-top:18px;max-height:0;overflow:hidden;opacity:0;transition:max-height .45s ease,opacity .3s}
+.title .how.on{max-height:520px;opacity:1}
+.title .hw{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border-radius:14px;background:rgba(28,36,40,.78);border:1px solid rgba(255,255,255,.12);font-size:13.5px;line-height:1.55;color:#d9cfbf;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.title .hw b{display:block;color:#f3ead8;font-size:15px;margin-bottom:1px}
+.title .ri{width:28px;height:28px;flex:none;fill:none;stroke:#e8bd5c;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}
+.title .ver{margin-top:26px;font-size:12px;color:rgba(243,234,216,.55);letter-spacing:.06em}
+/* 菜单在场时，游戏界面退场，镜头把岛推到右侧 */
+.hud,.dock,.tick,#side,#spd{transition:opacity .6s,transform .6s}
+body:has(#title:not(.off)) :is(.hud,.dock,.tick,#side,#sheet,#spd){opacity:0!important;pointer-events:none!important}
+body:has(#title:not(.off)) .dock{transform:translate(-50%,30px)}
+body:has(#title:not(.off)) #L2{opacity:0}
+#L2{transition:opacity .8s}
+@media(max-width:760px){
+ .title::before{background:linear-gradient(0deg,rgba(12,28,34,.86) 0%,rgba(12,28,34,.6) 42%,rgba(12,28,34,0) 66%)}
+ .title .menu{left:50%;top:auto;bottom:22px;transform:translateX(-50%);width:min(420px,calc(100vw - 36px));animation:none}
+ .title .logo{width:64px;height:64px}.title h1{font-size:54px!important}
+ .title .sub{font-size:15px;margin:14px 0 18px!important}
+ .title .ver{margin-top:14px}
+ .title .how.on{max-height:58vh;overflow:auto}
+}
+
+
+/* 快讯条：浮起来的深色胶囊，和其它界面同一套 */
+.tick{left:12px;right:12px;bottom:calc(var(--sb) + 8px);height:32px;padding:0;border-radius:16px;background:rgba(22,30,34,.84);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 16px rgba(10,20,25,.25)}
+.tick .lb{height:32px;line-height:32px;padding:0 34px 0 12px;border-radius:16px 0 0 16px;background:linear-gradient(90deg,rgba(22,30,34,1) 68%,rgba(22,30,34,0));color:#e8bd5c;font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:6px;letter-spacing:.08em}
+.tick .lb svg{width:16px;height:16px;fill:none;stroke:#e8bd5c;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tick .run{height:32px;line-height:32px;font-size:13.5px;color:#e6dccb}
+.tick::after{content:"";position:absolute;right:0;top:0;bottom:0;width:40px;background:linear-gradient(90deg,rgba(22,30,34,0),rgba(22,30,34,.95));border-radius:0 16px 16px 0}
+.dock{bottom:calc(var(--sb) + 54px)}
+/* 底部按钮：和右上角同一套的深色圆钮 + 暖白线性图标 */
+.dock{gap:14px}
+.dock button{width:66px;height:66px;border-radius:50%;background:rgba(28,36,40,.74);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 20px rgba(10,20,25,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;transition:transform .12s,background .12s}
+.dock button::before,.dock button::after{display:none}
+.dock button .li{width:30px;height:30px;fill:none;stroke:#f3ead8;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:none;position:static}
+.dock button:hover{transform:translateY(-3px)}
+.dock button.on{background:#e8bd5c;border-color:transparent;transform:translateY(-4px)}
+.dock button.on .li{stroke:#2a2018}
+.dock i{top:-4px;right:-4px;border:2px solid #1c2428}
+@media(max-width:640px){.dock{gap:12px}.dock button{width:60px;height:60px}.dock button .li{width:28px;height:28px}}
+/* 光线调色：左上暖光、右下冷影；纸张颗粒 */
+.grade{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(120% 90% at 18% 8%,rgba(255,214,160,.28),rgba(255,214,160,0) 55%),radial-gradient(90% 80% at 95% 100%,rgba(30,50,80,.22),rgba(30,50,80,0) 60%);mix-blend-mode:soft-light}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.16;mix-blend-mode:multiply;background-size:160px 160px}
+/* 镜头极慢地呼吸，画面不死板 */
+
+@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.025) translate(-.4%,.3%)}}
+/* 手机：面板在按钮上方，按钮始终可点 */
+@media(max-width:1099px){.dock{z-index:26}.tick{z-index:25}.sheet{padding-bottom:calc(var(--sb) + 132px);max-height:min(86dvh,780px)}.sheet::after{content:"";position:absolute;left:0;right:0;bottom:0;height:150px;border-radius:0 0 0 0;background:linear-gradient(rgba(28,36,40,0),rgba(28,36,40,.96) 55%);pointer-events:none}}
+</style>
+<style>
+/* 语言切换 + 菜单过高时可滚动 */
+.title .lang{position:absolute;top:calc(env(safe-area-inset-top,0px) + 18px);right:18px;display:flex;padding:4px;gap:2px;border-radius:999px;background:rgba(22,30,34,.82);border:1px solid rgba(255,255,255,.14);pointer-events:auto;z-index:2}
+.title .lang a{display:block;min-width:52px;padding:7px 12px;border-radius:999px;text-align:center;font:700 14px/1 Fredoka,"Noto Sans SC",Nunito,sans-serif;color:#d9cfbf;text-decoration:none}
+.title .lang a.on{background:#e8bd5c;color:#2a2018}
+.title .menu{max-height:calc(100dvh - 40px);overflow-y:auto;scrollbar-width:none}
+.title .menu::-webkit-scrollbar{display:none}
+@media(max-width:760px){.title .menu{max-height:calc(100dvh - 90px)}}
+.title .menu{overflow-x:hidden}
+.title::before{transition:background .4s}
+.title:has(.how.on)::before{background:rgba(12,28,34,.78)}
+</style>
+<script>
+
+// 语言：点击时记住选择；英文页（index.html）在偏好或浏览器是中文时跳到 zh.html，中文页只在明确选了英文时跳回
+(function(){const cur=document.documentElement.lang.startsWith("zh")?"zh":"en";let pref=null;try{pref=localStorage.getItem("cr-lang")}catch(e){}
+  document.querySelectorAll(".lang a").forEach(a=>a.addEventListener("click",()=>{try{localStorage.setItem("cr-lang",a.dataset.l)}catch(e){}}));
+  const want=pref||(cur==="en"&&/^zh/i.test(navigator.language||"")?"zh":null);if(want&&want!==cur&&!/[?&]nolang/.test(location.search))location.replace(want==="zh"?"zh.html":"index.html")})();
+{
+// ================= 规则引擎（与 Unity ChainEngine.cs 同步） =================
+const N=6,SH=100,P=0,LET=["A","B","C","D","E","F"];
+const EMB=["M0-10.5l3 6.4 7 .9-5.1 4.8 1.3 6.9L0 6.1l-6.2 3.4 1.3-6.9-5.1-4.8 7-.9z","M0-10L9.2 6.8H-9.2z","M-7.4-7.4h14.8v14.8h-14.8z","M0-10.6L9.6 0 0 10.6-9.6 0z","M0-8.6a8.6 8.6 0 1 1 0 17.2a8.6 8.6 0 1 1 0-17.2z","M0-10l8.7 5v10L0 10l-8.7-5v-10z"];
+const emb=(i,sc=1,fill="#fff")=>`<path d="${EMB[i]}" fill="${fill}" stroke-linejoin="round" transform="scale(${sc})"/>`;
+const embTag=(i,sz=18)=>`<svg viewBox="-14 -14 28 28" width="${sz}" height="${sz}" style="vertical-align:-3px;flex:none"><circle r="13" fill="${COL[i]}" stroke="#3b3029" stroke-width="2"/>${emb(i,.85)}</svg>`;
+const COL=["#d8695a","#e2a04f","#d9bf58","#62ab83","#5c9bcb","#9a82c4"];
+const F=200/12; // 显示用金额倍率：商城价 12 → 200，全部显示为整数
+const K={StartCash:540,ProdPerEmp:.30,MarketPrice:12,Storage:.25,Wear:.035,RepairFull:264,Upgrade:450,Hire:3.6,Fire:3,FireHit:.006,HireGain:.0015,Yield:.05,Impact:.012,Interest:.10,Bank:-300,Intel:78,EventEvery:10,MaxCycles:40};
+let G;const rnd=Math.random;
+const ratioOf=p=>p==="greedy"?.98:p==="cautious"?.85:p==="raider"?.93:.92;
+function newGame(){
+  const pers=["steady","greedy","cautious","raider","steady"];for(let i=4;i>0;i--){const j=Math.floor(rnd()*(i+1));[pers[i],pers[j]]=[pers[j],pers[i]]}
+  G={C:[],hold:[...Array(N)].map(()=>Array(N).fill(0)),pool:Array(N).fill(0),cycle:1,mm:1,wage:.54,infl:.006,news:[],rep:null,over:false,win:false,why:"",intel:Array(N).fill(false),ev:"",evd:"",evSerial:0,hist:[...Array(N)].map(()=>[])};
+  for(let i=0;i<N;i++){const p=i?pers[i-1]:"player";G.C.push({id:i,alive:true,cash:K.StartCash,emp:100,equip:1,tech:1,goods:24,plan:24,lastPlan:24,lastProd:24,lastSold:0,price:Math.round(K.MarketPrice*ratioOf(p)*F)/F,px:0,neg:0,ctrl:-1,pers:p,ratio:ratioOf(p),capMod:1,death:-1,dAvg:0,manual:i===0});G.hold[i][i]=SH}
+  for(const c of G.C){c.px=fair(c);G.hist[c.id].push(c.px)}
+  add("Info","开局：六家公司各 100 名员工，设备全新。股市在第一次结算后开放。");
+}
+const up=i=>(i+N-1)%N,down=i=>(i+1)%N,mkt=()=>K.MarketPrice*G.mm,unlocked=()=>G.cycle>=2,L=c=>"公司 "+LET[c.id];
+function add(k,t){G.news.push({c:G.cycle,k,t});if(G.news.length>300)G.news.shift()}
+const cap=c=>c.alive?Math.floor(c.emp*K.ProdPerEmp*(.55+.45*c.equip)*c.tech*c.capMod):0;
+function fair(c){if(!c.alive)return 0;let v=5+.16*c.lastProd+.06*c.emp+Math.max(0,c.cash)/250+2*(c.equip-.5)+3*(c.tech-1);if(c.cash<0)v*=.6;return Math.max(.5,v)}
+const aliveCount=()=>G.C.filter(c=>c.alive).length,visible=t=>t===P||G.C[t].ctrl===P||G.intel[t];
+function worth(h){const c=G.C[h];if(!c.alive)return 0;let v=c.cash;for(let t=0;t<N;t++)if(t!==h&&G.C[t].alive)v+=G.hold[h][t]*G.C[t].px;return v}
+function rank(){return G.C.map(c=>c.id).sort((a,b)=>worth(b)-worth(a))}
+function recontrol(){
+  for(const c of G.C){
+    if(!c.alive){c.ctrl=-1;continue}
+    const old=c.ctrl;let nc=-1;for(let h=0;h<N;h++)if(h!==c.id&&G.C[h].alive&&G.hold[h][c.id]>SH/2)nc=h;
+    c.ctrl=nc;
+    if(nc!==old){
+      if(nc===P){add("Good","你收购了 "+L(c)+"！持股过半，它现在听你指挥。");c.manual=false;fx.acq(c.id)}
+      else if(old===P)add("Warning","你失去了对 "+L(c)+" 的控制。");
+      else if(nc>=0&&c.id!==P)add("Warning",L(c)+" 被别的公司收购了。");
+      if(c.id===P&&nc>=0){G.over=true;G.win=false;G.why=L(G.C[nc])+" 买下了你过半的股份，你失去了公司。"}
+    }
+  }
+  checkEnd();
+}
+function controlsAll(h){for(let t=0;t<N;t++)if(t!==h&&G.C[t].alive&&G.C[t].ctrl!==h)return false;return true}
+function checkEnd(){
+  if(G.over||!G.C[P].alive)return;
+  if(controlsAll(P)){G.over=true;G.win=true;G.why="其余公司全部被你收购或淘汰，整条供应环都是你的。";return}
+  if(G.cycle>K.MaxCycles){G.over=true;const r=rank();G.win=r[0]===P;G.why=G.win?"时间到，你的总资产排名第一。":"时间到，"+L(G.C[r[0]])+" 的总资产超过了你。"}
+}
+function buy(b,t,n){if(!unlocked())return"股市尚未开放";const B=G.C[b],T=G.C[t];if(!B.alive||!T.alive)return"公司已破产";
+  let k=0,s=0;while(k<n&&G.pool[t]>0&&B.cash>=T.px){B.cash-=T.px;s+=T.px;G.pool[t]--;G.hold[b][t]++;k++;T.px*=1+K.Impact}
+  if(!k)return G.pool[t]<=0?"流通池里没有 "+LET[t]+" 的股票":"现金不足";recontrol();return"买入 "+LET[t]+" "+k+" 股，花费 "+f0(s)}
+function sell(s,t,n){if(!unlocked())return"股市尚未开放";const S=G.C[s],T=G.C[t];if(!S.alive)return"公司已破产";if(!T.alive)return LET[t]+" 已破产，股票作废";
+  let k=0,g=0;while(k<n&&G.hold[s][t]>0){S.cash+=T.px;g+=T.px;G.hold[s][t]--;G.pool[t]++;k++;T.px*=1-K.Impact}
+  if(!k)return"没有可卖的股票";add("Dump","市场消息："+L(T)+" 的股票遭抛售 "+k+" 股，股价 "+f0(T.px));recontrol();return"卖出 "+LET[t]+" "+k+" 股，收入 "+f0(g)}
+function hire(id,n){const c=G.C[id];n=Math.min(n,250-c.emp);if(n<=0)return"员工已达上限";if(c.cash<n*K.Hire)return"现金不足";c.cash-=n*K.Hire;c.emp+=n;c.px*=1+K.HireGain*n;return LET[id]+" 招聘 "+n+" 人"}
+function fire(id,n){const c=G.C[id];n=Math.min(n,c.emp-10);if(n<=0)return"员工不能再少了";c.cash-=n*K.Fire;c.emp-=n;c.px*=Math.max(.3,1-K.FireHit*n);add("Warning",L(c)+" 裁员 "+n+" 人，股价下挫至 "+f0(c.px));return LET[id]+" 裁员 "+n+" 人"}
+const repairCost=id=>Math.ceil(K.RepairFull*(1-G.C[id].equip));
+function repair(id){const c=G.C[id],k=repairCost(id);if(k<=0)return"设备完好";if(c.cash<k)return"现金不足";c.cash-=k;c.equip=1;return LET[id]+" 设备维修完成"}
+function upgrade(id){const c=G.C[id];if(c.cash<K.Upgrade)return"现金不足";c.cash-=K.Upgrade;c.tech*=1.15;return LET[id]+" 设备升级，产能 +15%"}
+function intel(t){if(G.intel[t])return"本周期已经有这份情报";if(G.C[P].cash<K.Intel)return"现金不足";G.C[P].cash-=K.Intel;G.intel[t]=true;return"已买到 "+LET[t]+" 的股东名单（本周期有效）"}
+function aiOperate(i){
+  const c=G.C[i];if(!c.alive)return;const dn=G.C[down(i)];
+  let r=c.ratio;if(c.pers==="greedy"&&dn.alive&&dn.cash<150)r=.99;if(c.cash<200)r=Math.min(.99,r+.04);
+  c.price=Math.round(mkt()*r*F)/F;if(c.price>=mkt())c.price=(Math.round(mkt()*F)-1)/F;
+  const cp=cap(c);let tg=0;
+  if(dn.alive&&c.price<mkt()){c.dAvg=c.dAvg<=0?dn.lastPlan:.6*c.dAvg+.4*dn.lastPlan;const D=Math.max(6,c.dAvg),inv=c.goods-Math.min(c.goods,D);tg=Math.round(D+(D-inv)*.5)}
+  if(c.cash<150)tg=Math.trunc(tg/2);c.plan=Math.max(0,Math.min(cp,tg));
+  if(c.equip<.6&&c.cash>repairCost(i)+150)repair(i);
+  if(c.cash<120&&c.emp>60)fire(i,10);else if(c.cash>1600&&c.emp<160&&c.pers!=="cautious")hire(i,10);else if(c.cash>2200&&c.tech<1.5)upgrade(i);
+}
+function aiStock(i){
+  const c=G.C[i];if(!c.alive||!unlocked())return;const h=G.hold[i];
+  if(c.pers==="raider"&&G.cycle>=2&&G.cycle<=4&&h[i]>80)sell(i,i,10);
+  if(c.cash<280&&h[i]>35)sell(i,i,Math.min(8,h[i]-35));
+  if(c.cash<150){for(let t=0;t<N&&c.cash<250;t++)if(t!==i&&h[t]>0)sell(i,t,Math.min(h[t],8));if(c.cash<100&&h[i]>20)sell(i,i,Math.min(12,h[i]-20));return}
+  if(h[i]>55&&(c.px>fair(c)*1.12||(c.cash<K.Upgrade+150&&c.cash>200&&rnd()<.25)))sell(i,i,Math.min(6,h[i]-55));
+  const reserve=c.pers==="cautious"?700:450;if(c.cash<reserve)return;
+  if(G.pool[i]>0&&h[i]<58){buy(i,i,Math.min(4,G.pool[i]));return}
+  if(c.pers==="raider"&&G.pool[P]>0&&G.C[P].alive){buy(i,P,Math.min(6,G.pool[P]));return}
+  let best=-1,bs=1.08;for(let t=0;t<N;t++){if(t===i||!G.C[t].alive||G.pool[t]<=0)continue;let s=fair(G.C[t])/G.C[t].px;if(t===up(i)||t===down(i))s+=.08;if(s>bs){bs=s;best=t}}
+  if(best>=0)buy(i,best,Math.min(5,G.pool[best]));
+  for(let t=0;t<N;t++)if(t!==i&&h[t]>0&&G.C[t].alive&&G.C[t].px>fair(G.C[t])*1.35)sell(i,t,Math.min(4,h[t]));
+}
+function settle(){
+  if(G.over)return null;
+  for(const c of G.C)if(c.alive&&c.id!==P&&!(c.ctrl===P&&c.manual))aiOperate(c.id);
+  const R=G.C.map(c=>({rev:0,cUp:0,cMk:0,wages:0,stor:0,div:0,int:0,prod:0,sold:0,fUp:0,fMk:0,waste:0,before:c.cash,after:0}));
+  const order=[0,1,2,3,4,5];for(let i=5;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  const prod=Array(N).fill(0);
+  for(const i of order){const c=G.C[i];if(!c.alive)continue;let need=Math.max(0,Math.min(c.plan,cap(c)));const u=G.C[up(i)],useUp=u.alive&&u.price<mkt(),unit=useUp?u.price:mkt();
+    need=Math.min(need,Math.floor(Math.max(0,c.cash+200)/Math.max(.1,unit)));let fu=0;
+    if(useUp){fu=Math.min(need,u.goods);u.goods-=fu;const pay=fu*u.price;c.cash-=pay;u.cash+=pay;R[i].cUp+=pay;R[u.id].rev+=pay;R[u.id].sold+=fu}
+    const fm=need-fu,mp=fm*mkt();c.cash-=mp;R[i].cMk+=mp;R[i].fUp=fu;R[i].fMk=fm;prod[i]=need;c.lastPlan=need}
+  for(const c of G.C){if(!c.alive)continue;const r=R[c.id],cp=Math.max(1,cap(c));c.goods+=prod[c.id];r.prod=prod[c.id];if(c.goods>c.emp){r.waste=c.goods-c.emp;c.goods=c.emp}
+    c.equip=Math.max(0,c.equip-K.Wear*(.3+.7*Math.min(1,prod[c.id]/cp)));r.wages=c.emp*G.wage;c.cash-=r.wages;r.stor=c.goods*K.Storage;c.cash-=r.stor;if(c.cash<0){r.int=-c.cash*K.Interest;c.cash-=r.int}
+    c.lastProd=prod[c.id];c.lastSold=r.sold}
+  for(const c of G.C)if(c.alive&&c.id!==P&&c.ctrl!==P&&c.cash<0)aiStock(c.id);
+  for(const t of G.C){if(!t.alive)continue;const per=t.px*K.Yield;for(let h=0;h<N;h++){if(!G.C[h].alive||!G.hold[h][t.id])continue;const d=per*G.hold[h][t.id];G.C[h].cash+=d;R[h].div+=d}}
+  for(const c of G.C){if(!c.alive)continue;c.px=Math.max(.3,(c.px+.3*(fair(c)-c.px))*(1+(rnd()-.5)*.05))}
+  for(const c of G.C){if(!c.alive)continue;R[c.id].after=c.cash;c.lastProfit=c.cash-R[c.id].before;c.neg=c.cash<0?c.neg+1:0}
+  for(const c of G.C)if(c.alive&&(c.cash<K.Bank||c.neg>=2))bankrupt(c.id);
+  G.rep=R[P];G.wage*=1+G.infl;for(const c of G.C){c.capMod=1;G.hist[c.id].push(c.alive?c.px:0)}
+  G.mm=1;G.intel.fill(false);G.ev="";G.evd="";G.evT=-1;G.cycle++;if(G.cycle===2)add("Good","股市已开放。");
+  recontrol();
+  if(!G.over&&G.cycle%K.EventEvery===0&&aliveCount()>0)rollEvent();
+  return R[P];
+}
+function bankrupt(i){const c=G.C[i];c.alive=false;c.death=G.cycle;add("Bankrupt",L(c)+" 破产了！"+c.emp+" 名员工失业，它的股票作废。");
+  for(let t=0;t<N;t++){if(t===i||!G.hold[i][t]||!G.C[t].alive){G.hold[i][t]=0;continue}const n=G.hold[i][t];G.hold[i][t]=0;G.pool[t]+=n;G.C[t].px*=Math.pow(1-K.Impact,n);add("Dump","清算抛售："+L(G.C[t])+" 的股票被抛出 "+n+" 股，股价 "+f0(G.C[t].px))}
+  for(let h=0;h<N;h++)G.hold[h][i]=0;G.pool[i]=0;c.px=0;c.emp=0;c.goods=0;c.ctrl=-1;
+  if(i===P){G.over=true;G.win=false;G.why="现金崩盘，公司 A 破产了。"}}
+function rollEvent(){
+  G.evSerial++;const al=G.C.filter(c=>c.alive);const c=al[Math.floor(rnd()*al.length)],w=L(c),all=f=>G.C.forEach(x=>{if(x.alive)f(x)});
+  const E=[()=>{c.capMod=0;c.equip=Math.max(0,c.equip-.3);c.px*=.8;return["工厂火灾",w+" 的厂房起火，本周期停产，设备损毁 30%，股价 -20%。"]},
+    ()=>{c.capMod=.4;c.px*=.9;return["工人罢工",w+" 工人罢工，本周期产能只剩 40%，股价 -10%。"]},
+    ()=>{G.mm=1.5;return["物流瘫痪","商城原料价格本周期上涨 50%。靠上家供货的公司占了大便宜。"]},
+    ()=>{G.mm=.7;return["原料过剩","商城原料价格本周期降到 7 折。上家的报价优势消失了。"]},
+    ()=>{all(x=>x.px*=1.15);return["牛市","所有股票上涨 15%。"]},
+    ()=>{all(x=>x.px*=.8);return["股灾","所有股票下跌 20%。抄底的好时机？"]},
+    ()=>{c.px*=.7;return["丑闻",w+" 高管丑闻曝光，股价 -30%。"]},
+    ()=>{c.cash+=300;c.px*=1.08;return["政府补贴",w+" 获得 5,000 补贴，股价 +8%。"]},
+    ()=>{if(c.cash>0)c.cash*=.85;c.px*=.92;return["税务稽查",w+" 被查，补缴 15% 现金，股价 -8%。"]},
+    ()=>{c.tech*=1.2;c.px*=1.15;return["技术突破",w+" 工艺突破，产能永久 +20%，股价 +15%。"]},
+    ()=>{c.emp=Math.max(10,c.emp-15);c.px*=.9;return["人才流失",w+" 15 名骨干跳槽，股价 -10%。"]},
+    ()=>{c.px*=1.25;return["并购传闻",w+" 传出被收购的消息，股价 +25%。"]},
+    ()=>{G.wage*=1.1;return["最低工资上调","所有公司工资永久上涨 10%。"]},
+    ()=>{all(x=>x.equip=Math.max(0,x.equip-.2));return["设备老化","所有公司的设备状态 -20%。"]}];
+  const ei=Math.floor(rnd()*E.length);const[t,d]=E[ei]();G.ev=t;G.evd=d;G.evT=[0,1,6,7,8,9,10,11].includes(ei)?c.id:-1;add("Event","【事件】"+t+"："+d);
+}
+
+// ================= 场景 =================
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+const hexRgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
+const mix=(a,b,t)=>{const A=hexRgb(a),B=hexRgb(b);return"#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")};
+const pts=a=>a.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+const PAL={sky1:"#f7c98b",sky2:"#e98a6a",sea1:"#3aa0a8",sea2:"#1f6f86",sand:"#f3dca6",grass:"#9fcf63",dirt:"#b77b4e",road:"#5a5d6b",line:"#f6f0d8",light:"#fff1c9",shadow:"#40284a",win:"#ffe9a8"};
+const TW=86,TH=43,OX=800,OY=300;
+const Pt=(x,y,z=0)=>[OX+(x-y)*TW/2,OY+(x+y)*TH/2-z];
+const face=(c,k)=>mix(c,k>0?PAL.light:"#000000",Math.abs(k));
+let gradN=0,extraDefs="";
+function box(x,y,w,d,h,c,z=0,o={}){
+  const t=[Pt(x,y,z+h),Pt(x+w,y,z+h),Pt(x+w,y+d,z+h),Pt(x,y+d,z+h)],l=[Pt(x,y+d,z),Pt(x+w,y+d,z),Pt(x+w,y+d,z+h),Pt(x,y+d,z+h)],r=[Pt(x+w,y,z),Pt(x+w,y+d,z),Pt(x+w,y+d,z+h),Pt(x+w,y,z+h)];
+  const rf=o.roof||c;let s="";
+  if(o.ao){const e=.14;s+=`<polygon points="${pts([Pt(x-e,y-e,z),Pt(x+w+e,y-e,z),Pt(x+w+e,y+d+e,z),Pt(x-e,y+d+e,z)])}" fill="${PAL.shadow}" opacity=".35" filter="url(#aoF)"/>`}
+  s+=`<polygon points="${pts(l)}" fill="${face(c,-.12)}"/><polygon points="${pts(r)}" fill="${face(c,-.3)}"/>`;
+  // 材质：墙面上亮下暗的体积渐变 + 迎光的竖向棱线（像低多边形游戏里的倒角）
+  if(h>=4&&w*d>.02){s+=`<polygon points="${pts(l)}" fill="url(#wallL)"/><polygon points="${pts(r)}" fill="url(#wallR)"/>`;
+    if(h>=8)s+=`<line x1="${l[1][0].toFixed(1)}" y1="${l[1][1].toFixed(1)}" x2="${l[2][0].toFixed(1)}" y2="${(l[2][1]+1).toFixed(1)}" stroke="${face(c,.55)}" stroke-width="1.1" opacity=".55"/>`}
+  // 墙脚暗部（环境光遮蔽）
+  if(o.ao&&h>12){const hh=Math.min(10,h*.35);s+=`<polygon points="${pts([l[0],l[1],Pt(x+w,y+d,z+hh),Pt(x,y+d,z+hh)])}" fill="url(#aoG)"/><polygon points="${pts([r[0],r[1],Pt(x+w,y+d,z+hh),Pt(x+w,y,z+hh)])}" fill="url(#aoG)"/>`}
+  if(o.roof){ // 屋檐：屋顶略宽，带一圈深色檐口
+    const k=.06,T=[Pt(x-k,y-k,z+h),Pt(x+w+k,y-k,z+h),Pt(x+w+k,y+d+k,z+h),Pt(x-k,y+d+k,z+h)],Tb=T.map(p=>[p[0],p[1]+4]);
+    s+=`<polygon points="${pts([Tb[3],Tb[2],T[2],T[3]])}" fill="${face(rf,-.35)}"/><polygon points="${pts([Tb[2],Tb[1],T[1],T[2]])}" fill="${face(rf,-.5)}"/><polygon points="${pts(T)}" fill="${face(rf,.08)}"/><polygon points="${pts(T)}" fill="url(#topSh)"/><polyline points="${pts([T[3],T[2],T[1]])}" fill="none" stroke="${face(rf,.55)}" stroke-width="1" opacity=".6"/><polyline points="${pts([T[3],T[0],T[1]])}" fill="none" stroke="${face(rf,.4)}" stroke-width="1.6"/>`;
+  }else{s+=`<polygon points="${pts(t)}" fill="${face(rf,.18)}"/>`;if(w*d>.15&&h>=3)s+=`<polygon points="${pts(t)}" fill="url(#topSh)"/>`;
+    s+=`<polyline points="${pts([t[3],t[0],t[1]])}" fill="none" stroke="${face(rf,.45)}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    if(h>=3)s+=`<polyline points="${pts([t[3],t[2],t[1]])}" fill="none" stroke="${face(rf,.62)}" stroke-width="1" stroke-linejoin="round" opacity=".7"/>`}
+  if(o.pave){let g="";const zz=z+h,st=.34,col=face(c,-.18);for(let u=x+st;u<x+w-.05;u+=st){const a=Pt(u,y,zz),b=Pt(u,y+d,zz);g+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`}
+    for(let v=y+st;v<y+d-.05;v+=st){const a=Pt(x,v,zz),b=Pt(x+w,v,zz);g+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`}
+    s+=`<path d="${g}" stroke="${col}" stroke-width=".9" opacity=".45" fill="none"/>`;
+    // 零星几块颜色略深的砖，避免太规整
+    for(let k=0;k<5;k++){const u=x+st*((k*3+1)%Math.max(1,Math.floor(w/st))),v=y+st*((k*5+2)%Math.max(1,Math.floor(d/st)));if(u+st>x+w||v+st>y+d)continue;s+=`<polygon points="${pts([Pt(u,v,zz),Pt(u+st,v,zz),Pt(u+st,v+st,zz),Pt(u,v+st,zz)])}" fill="${face(c,-.08)}" opacity=".6"/>`}}
+  if(o.win&&h>18){const rows=Math.max(1,Math.floor((h-8)/14)),cols=Math.max(1,Math.floor(w*2.2));const gl=o.dark?"#4a4a52":(o.glass||PAL.win);
+    for(let rr=0;rr<rows;rr++)for(let cc=0;cc<cols;cc++){const u=x+(cc+.25)/cols*w,v=z+7+rr*14,ww=.45/cols*w*1.4;s+=`<polygon class="wn" points="${pts([Pt(u,y+d,v),Pt(u+ww,y+d,v),Pt(u+ww,y+d,v+7),Pt(u,y+d,v+7)])}" fill="${gl}"/><polygon points="${pts([Pt(u,y+d,v+4),Pt(u+ww*.45,y+d,v+7),Pt(u,y+d,v+7)])}" fill="#fff" opacity=".35"/>`}
+    // 右侧墙也开一列窗
+    const rows2=rows,cols2=Math.max(1,Math.floor(d*1.6));for(let rr=0;rr<rows2;rr++)for(let cc=0;cc<cols2;cc++){const u=y+(cc+.3)/cols2*d,v=z+7+rr*14,ww=.4/cols2*d*1.4;s+=`<polygon points="${pts([Pt(x+w,u,v),Pt(x+w,u+ww,v),Pt(x+w,u+ww,v+7),Pt(x+w,u,v+7)])}" fill="${gl}" opacity=".75"/>`}}
+  if(o.sign!==undefined){const[sx,sy]=Pt(x+w*.5,y+d,z+h*.62+(h>28?4:0));s+=`<g transform="matrix(0.894 0.447 0 1 ${sx} ${sy})"><rect x="-13" y="-10" width="26" height="19" rx="4" fill="${o.dark?"#8a8580":COL[o.sign]}" stroke="${mix(o.dark?"#8a8580":COL[o.sign],"#000000",.4)}" stroke-width="1.5"/><g transform="translate(0 -.5)">${emb(o.sign,.65)}</g></g>`}
+  return s;
+}
+function roofProps(x,y,w,d,z){ // 屋顶空调机组、通风口
+  return box(x+w*.15,y+d*.2,.32,.28,6,"#c9c4bb",z)+box(x+w*.15+.4,y+d*.2,.32,.28,6,"#c9c4bb",z)+cyl(x+w*.7,y+d*.65,.1,5,"#a8a39b",z,8);
+}
+function shadowOf(x,y,w,d,h,z=0){ // 黄昏的长投影：光从左上来，影子落向右下
+  const k=h*.03,a=[Pt(x,y,z),Pt(x+w,y,z),Pt(x+w,y+d,z),Pt(x,y+d,z)],b=a.map(p=>[p[0]+k*TW*.55,p[1]+k*TH*.12]);const S=PAL.shadow;
+  return`<g opacity=".3" filter="url(#soft)">${[a,b,[a[0],b[0],b[1],a[1]],[a[1],b[1],b[2],a[2]],[a[2],b[2],b[3],a[3]],[a[3],b[3],b[0],a[0]]].map(q=>`<polygon points="${pts(q)}" fill="${S}"/>`).join("")}</g>`}
+function cyl(cx,cy,r,h,c,z=0,seg=16){const ring=zz=>[...Array(seg)].map((_,k)=>{const a=k/seg*Math.PI*2;return Pt(cx+Math.cos(a)*r,cy+Math.sin(a)*r,zz)});const t=ring(z+h);
+  // 侧面只画朝向镜头的半圈：从 -45° 到 135°，两端正好是轮廓线，不会出缺口
+  const n=Math.max(6,seg/2|0),arc=zz=>[...Array(n+1)].map((_,k)=>{const a=-Math.PI/4+k/n*Math.PI;return Pt(cx+Math.cos(a)*r,cy+Math.sin(a)*r,zz)});const lx=Pt(cx-r*.707,cy+r*.707,z),rx=Pt(cx+r*.707,cy-r*.707,z);const id="cg"+(gradN++);
+  extraDefs+=`<linearGradient id="${id}" x1="${lx[0]}" y1="0" x2="${rx[0]}" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${face(c,-.02)}"/><stop offset=".18" stop-color="${face(c,.12)}"/><stop offset=".6" stop-color="${face(c,-.25)}"/><stop offset="1" stop-color="${face(c,-.5)}"/></linearGradient>`;
+  return`<polygon points="${pts([...arc(z),...arc(z+h).reverse()])}" fill="url(#${id})"/>${h>=8?`<polygon points="${pts([...arc(z),...arc(z+h).reverse()])}" fill="url(#wallL)"/>`:""}<polygon points="${pts(t)}" fill="${face(c,.2)}" stroke="${face(c,.45)}" stroke-width="1.2"/>`}
+function tree(x,y,s=1){const[bx,by]=Pt(x,y,6);return`<g transform="translate(${bx} ${by}) scale(${s})"><ellipse cx="6" cy="2" rx="13" ry="5" fill="${PAL.shadow}" opacity=".25"/><rect x="-2.5" y="-10" width="5" height="12" fill="#8a5a3a"/><circle cy="-22" r="14" fill="url(#leafG)"/><circle cx="6" cy="-17" r="9" fill="url(#leafD)"/><circle cx="-5" cy="-27" r="8" fill="url(#leafL)"/><circle cx="-7" cy="-30" r="3" fill="#c4e89a" opacity=".55"/></g>`}
+function pine(x,y,s=1){const[bx,by]=Pt(x,y,8);return`<g transform="translate(${bx} ${by}) scale(${s})"><rect x="-2" y="-6" width="4" height="8" fill="#6a4a3a"/><path d="M0-40L13-8H-13Z" fill="#4a9a5a"/><path d="M0-40L13-8H0Z" fill="#2e6a3c"/><path d="M0-40L-6-26L-1-24z" fill="#8fd08a" opacity=".55"/><path d="M-13-8H13L9-5H-9z" fill="#245a32" opacity=".6"/></g>`}
+
+// 每家公司的地块、建筑、标签和路口
+const SITE=[
+  {b:[4.1,-.5],road:[5,1.5],pin:[6.2,.1,61],chim:[4.6,-.1,115],cloud:[4.8,.6]},
+  {b:[7.9,2.2],road:[8.5,3],pin:[8.8,3.0,45],chim:[8.4,2.6,60],cloud:[8.8,3.2]},
+  {b:[7.9,6.0],road:[8.5,7],pin:[8.25,6.75,35],chim:[8.0,6.35,50],cloud:[8.8,6.8]},
+  {b:[3.4,8.4],road:[5,8.5],pin:[5.6,9.0,29],chim:[3.75,8.75,50],cloud:[4.8,9]},
+  {b:[-1.2,6.1],road:[1.5,7],pin:[-.5,6.9,27],chim:[-.6,6.6,40],cloud:[.1,7]},
+  {b:[-1.0,2.2],road:[1.5,3],pin:[.2,3.4,36],chim:[.2,2.8,50],cloud:[.4,3.4]}];
+const CORNERS=[[8.5,1.5],[8.5,8.5],[1.5,8.5],[1.5,1.5]];
+function routeFrom(i){ // 从公司 i 的路口沿环路到下家路口
+  const ring=[SITE[0].road,CORNERS[0],SITE[1].road,SITE[2].road,CORNERS[1],SITE[3].road,CORNERS[2],SITE[4].road,SITE[5].road,CORNERS[3]];
+  const idx=k=>ring.indexOf(SITE[k].road);let a=idx(i),b=idx(down(i)),path=[ring[a]];
+  while(a!==b){a=(a+1)%ring.length;path.push(ring[a])}return path.map(([x,y])=>Pt(x,y,9));
+}
+function building(i,st){ // st: dead / producing
+  const c=st.dead?"#9a9590":COL[i],[x,y]=SITE[i].b,dk=st.dead;let s="";
+  const W=dk?"#b8b2aa":"#efe6d4",roofC=dk?"#9a9590":c,winO={win:!dk,dark:dk,roof:roofC,glass:"#86a3b8",ao:true,sign:i};const CON=dk?"#9a958e":"#cbbfa9";
+  if(i===0){s+=shadowOf(x,y,2.6,2,70,6)+box(x-.2,y-.2,3,2.4,3,CON,6,{pave:1})+box(x,y,1.6,1.8,34,W,9,winO)+roofProps(x,y,1.6,1.8,43)+cyl(x+2.1,y+.6,.55,52,dk?"#6a6a6a":"#6d6f7a",9,14)+cyl(x+2.1,y+.6,.6,6,c,40,14)+box(x+1.6,y+1.2,.8,.5,18,"#7a7c88",9)+cyl(x+.5,y+.4,.22,70,"#7a7c88",43,10);
+    if(st.producing){const[gx,gy]=Pt(x+2.1,y+1.2,22);s+=`<ellipse cx="${gx}" cy="${gy}" rx="12" ry="6" fill="#ffb347" filter="url(#glow)"><animate attributeName="opacity" values=".6;1;.6" dur="1.4s" repeatCount="indefinite"/></ellipse>`}}
+  if(i===1){s+=shadowOf(x,y,2,2.6,40,6)+box(x-.2,y-.2,2.4,3,3,CON,6,{pave:1})+box(x,y,1.8,2.4,22,W,9,{...winO,roof:"#d9d2c4"});
+    for(let k=0;k<3;k++){const yy=y+k*.8,a=Pt(x,yy,31),b=Pt(x+1.8,yy,31),cc=Pt(x+1.8,yy+.8,31),d=Pt(x,yy+.8,31),e=Pt(x,yy+.8,45),f=Pt(x+1.8,yy+.8,45);s+=`<polygon points="${pts([d,cc,f,e])}" fill="${face(c,.25)}"/><polygon points="${pts([a,b,f,e])}" fill="${face(c,-.05)}"/><polygon points="${pts([b,cc,f])}" fill="${face(c,-.4)}"/>`}
+    const[gx,gy]=Pt(x+.9,y+2.45,26);let teeth="";for(let k=0;k<10;k++)teeth+=`<rect x="-4" y="-27" width="8" height="9" rx="1.5" transform="rotate(${k*36})"/>`;
+    s+=`<g transform="translate(${gx} ${gy}) skewY(-26.57) scale(1,.9)"><g fill="${dk?"#bbb":"#ffe2a8"}" stroke="${mix(c,"#000000",.4)}" stroke-width="2">${teeth}<circle r="20"/></g><circle r="7" fill="${mix(c,"#000000",.4)}"/>${st.producing?'<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" additive="sum" repeatCount="indefinite"/>':""}</g>`}
+  if(i===2){s+=shadowOf(x,y,2,2,60,6)+box(x-.2,y-.2,2.4,2.4,3,CON,6,{pave:1})+box(x,y,1.8,1.4,26,W,9,winO)+roofProps(x,y,1.8,1.4,35)+cyl(x+1,y+1.85,.35,40,"#7a7c88",9,12);for(let k=0;k<3;k++)s+=cyl(x+1,y+1.85,.5-k*.05,3,"#d0d4e0",22+k*9,12);s+=cyl(x+1,y+1.85,.42,10,"#c8ccd8",49,12);
+    if(st.producing){const[bx,by]=Pt(x+1,y+1.85,66);s+=`<g transform="translate(${bx} ${by})"><circle r="9" fill="#cfe6ff" filter="url(#glow)"/><path d="M-2-30l-8 16h7l-5 14 14-20h-7l5-10z" fill="#ffe86a" stroke="#7a5a10" stroke-width="1.5"><animate attributeName="opacity" values="1;.2;1;1;.3;1" dur="1.6s" repeatCount="indefinite"/></path></g>`}}
+  if(i===3){s+=shadowOf(x,y,3,1.6,40,6)+box(x-.2,y-.2,3.4,2,3,CON,6,{pave:1})+box(x,y,3,1.2,20,W,9,winO)+cyl(x+.35,y+.35,.18,18,"#7a7c88",29,8);const car=(cx,cy,cz,cc,sc)=>box(cx,cy,.6*sc,.32*sc,5*sc,cc,cz)+box(cx+.12*sc,cy+.04*sc,.34*sc,.24*sc,4*sc,"#cfe6ff",cz+5*sc);s+=car(x+1.2,y+.45,29,dk?"#bbb":"#ffffff",1.6)}
+  if(i===4){s+=shadowOf(x,y,2.4,2.2,44,6)+box(x-.2,y-.2,2.8,2.6,3,CON,6,{pave:1})+box(x,y,1.4,1.6,18,W,9,winO)+roofProps(x,y,1.4,1.6,27);const cc=dk?["#999","#888","#aaa","#999","#bbb"]:["#e5534b","#46a6e8","#f5a43c","#4fc286","#e8e0d0"];for(let k=0;k<5;k++)s+=box(x+1.6,y+.1+k*.36,.7,.3,7,cc[k],9+((k%2)*7));
+    s+=box(x+2.3,y+1.6,.12,.12,64,dk?"#999":"#f5c13c",9)+box(x+.4,y+1.6,2.2,.12,4,dk?"#999":"#f5c13c",70);const[hx,hy]=Pt(x+1.1,y+1.66,70),[hx2,hy2]=Pt(x+1.1,y+1.66,46),[ex,ey]=Pt(x+2,y+1.66,70);const mv=st.producing?`<animateTransform attributeName="transform" type="translate" values="0 0;${(ex-hx).toFixed(1)} ${(ey-hy).toFixed(1)};0 0" dur="7s" repeatCount="indefinite"/>`:"";s+=`<g>${`<line x1="${hx}" y1="${hy}" x2="${hx2}" y2="${hy2}" stroke="#333" stroke-width="1.5"/>`+box(x+.9,y+1.5,.5,.3,7,cc[0],39)}${mv}</g>`}
+  if(i===5){s+=shadowOf(x-.2,y+1.6,1,1,30,6)+box(x-.15,y+1.55,.95,.9,22,W,6,{win:!dk,dark:dk,roof:roofC,glass:"#86a3b8",ao:true});s+=shadowOf(x,y,2.4,2.4,50,6)+box(x,y,2.4,2.4,10,dk?"#8a8580":"#9a7a5a",6)+box(x+.3,y+.3,1.8,1.8,10,dk?"#7a7570":"#8a6a4a",16)+box(x+.6,y+.6,1.2,1.2,10,dk?"#6a6560":"#7a5a3a",26);const[mx,my]=Pt(x+1.2,y+2.4,14);s+=`<path d="M${mx-12} ${my+2}a12 12 0 0 1 24 0z" fill="#1a1210"/>`;
+    s+=box(x+1.9,y+.2,.1,.1,52,c,16)+box(x+2.3,y+.2,.1,.1,52,c,16)+box(x+1.9,y+.2,.5,.1,4,c,66);const[wx,wy]=Pt(x+2.1,y+.25,70);s+=`<circle cx="${wx}" cy="${wy}" r="9" fill="none" stroke="${c}" stroke-width="3">${st.producing?`<animateTransform attributeName="transform" type="rotate" from="0 ${wx} ${wy}" to="360 ${wx} ${wy}" dur="3s" repeatCount="indefinite"/>`:""}</circle>`+(()=>{const[r1x,r1y]=Pt(x+1.2,y+2.45,6.5),[r2x,r2y]=Pt(x+2.6,y+2.45,6.5);let t=`<line x1="${r1x}" y1="${r1y}" x2="${r2x}" y2="${r2y}" stroke="#6a5a48" stroke-width="3"/><line x1="${r1x}" y1="${r1y+4}" x2="${r2x}" y2="${r2y+4}" stroke="#6a5a48" stroke-width="2"/>`;t+=`<g>${box(x+1.2,y+2.3,.45,.32,5,"#6a6a72",7)+box(x+1.25,y+2.34,.35,.24,3,"#4a3a32",12)}${st.producing?`<animateTransform attributeName="transform" type="translate" values="0 0;${(r2x-r1x-30).toFixed(1)} ${(r2y-r1y-15).toFixed(1)};0 0" dur="5s" repeatCount="indefinite"/>`:""}</g>`;return t})()}
+  if(dk){const[a,b]=Pt(x+1,y+1,30);s+=`<g transform="translate(${a} ${b}) rotate(-10)"><rect x="-44" y="-15" width="88" height="30" rx="4" fill="#fff8ea" stroke="#d33a2c" stroke-width="4"/><text y="8" text-anchor="middle" font-family="Noto Sans SC" font-size="20" font-weight="900" fill="#d33a2c">破 产</text></g>`}
+  if(st.flag>=0){const top={0:[x+.8,y+.9,43],1:[x+.9,y+1.2,45],2:[x+.9,y+.7,35],3:[x+2.5,y+.6,29],4:[x+.7,y+.8,27],5:[x+.9,y+.9,36]}[i];const[fx,fy]=Pt(...top);
+    s+=`<g transform="translate(${fx} ${fy})"><rect x="-1.5" y="-40" width="3" height="40" fill="#5a4a3a"/><path d="M1.5-40h30l-6 9 6 9h-30z" fill="${COL[st.flag]}" stroke="#2a1c10" stroke-width="2"><animateTransform attributeName="transform" type="skewY" values="0;-6;0;5;0" dur="2.4s" repeatCount="indefinite"/></path><g transform="translate(13 -31)">${emb(st.flag,.5)}</g></g>`}
+  return s;
+}
+function house(x,y,rc){const w=.6,d=.55,h0=9,rh=9,W="#f1e8d6",o=6;
+  let s=shadowOf(x,y,w,d,22,o)+box(x,y,w,d,h0,W,o,{ao:true});
+  const A=(u,v,z)=>Pt(u,v,o+z);
+  s+=`<polygon points="${pts([A(x-.04,y-.04,h0),A(x+w+.04,y-.04,h0),A(x+w+.04,y+d/2,h0+rh),A(x-.04,y+d/2,h0+rh)])}" fill="${face(rc,.15)}"/>`;
+  s+=`<polygon points="${pts([A(x-.04,y+d+.04,h0),A(x+w+.04,y+d+.04,h0),A(x+w+.04,y+d/2,h0+rh),A(x-.04,y+d/2,h0+rh)])}" fill="${face(rc,-.05)}"/>`;
+  s+=`<polygon points="${pts([A(x+w,y,h0),A(x+w,y+d,h0),A(x+w,y+d/2,h0+rh)])}" fill="${face(W,-.3)}"/>`;
+  // 门窗
+  const dr=[A(x+w*.35,y+d,0),A(x+w*.55,y+d,0),A(x+w*.55,y+d,6),A(x+w*.35,y+d,6)];s+=`<polygon points="${pts(dr)}" fill="${face(rc,-.3)}"/>`;
+  const wn=[A(x+w,y+d*.3,3.5),A(x+w,y+d*.6,3.5),A(x+w,y+d*.6,6.5),A(x+w,y+d*.3,6.5)];s+=`<polygon points="${pts(wn)}" fill="#86a3b8"/>`;
+  return s}
+const MAIN=[[0,0,1.6,1.8,43],[0,0,1.8,2.4,45],[0,0,1.8,1.4,35],[0,0,3,1.2,29],[0,0,1.4,1.6,27],[.6,.6,1.2,1.2,36]];
+function growth(i){const c=G.C[i];if(!c.alive)return"";const lv=Math.min(3,Math.round(Math.log(c.tech)/Math.log(1.15)));let s="";const[x,y]=SITE[i].b,[dx,dy,w,d,top]=MAIN[i];
+  for(let k=0;k<lv;k++)s+=box(x+dx+.15+k*.08,y+dy+.15+k*.08,w-.3-k*.16,d-.3-k*.16,12,"#f4ecdc",top+k*12,{win:true,roof:COL[i],glass:"#86a3b8"});
+  if(c.emp>=140){const[ax,ay]=[x+dx-.9,y+dy+.2];s+=box(ax,ay,.8,1,18+(c.emp-140)/6,"#efe6d4",6,{win:true,roof:COL[i],glass:"#86a3b8",ao:true})}
+  return s}
+const CRATE=[[6.2,.6],[9.7,2.6],[9.7,6.5],[6.5,9.7],[-.4,5.4],[-.4,1.6]];
+function crates(i){const c=G.C[i];if(!c.alive||!c.goods)return"";const n=Math.min(9,Math.ceil(c.goods/6)),[x,y]=CRATE[i];let s="";
+  for(let k=0;k<n;k++){const col=k%3,row=Math.floor(k/3);s+=box(x+col*.28,y+(row%2)*.05,.26,.26,9,"#d6ae74",6+row*9)}return s}
+
+// ===== 各家公司的特色小物件（静态，会被烘焙，不耗电）=====
+const gshadow=(x,y,w,d,z)=>`<polygon points="${pts([Pt(x-.04,y-.04,z),Pt(x+w+.06,y-.04,z),Pt(x+w+.06,y+d+.06,z),Pt(x-.04,y+d+.06,z)])}" fill="${PAL.shadow}" opacity=".28"/>`;
+function car(x,y,col,rot,z=6){const L=.5,Wd=.27,w=rot?Wd:L,d=rot?L:Wd;
+  return gshadow(x,y,w,d,z)+box(x,y,w,d,4,col,z)+box(x+(rot?.03:.13),y+(rot?.13:.03),rot?w-.06:w*.48,rot?d*.48:d-.06,3.2,"#bfdbe8",z+4,{roof:col})}
+function lot(x,y,n,rot,z=6.05){let g="";for(let k=0;k<=n;k++){const u=k*.42;const a=rot?Pt(x,y+u,z):Pt(x+u,y,z),b=rot?Pt(x+.62,y+u,z):Pt(x+u,y+.62,z);g+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`}
+  const q=rot?[Pt(x-.05,y-.05,z),Pt(x+.7,y-.05,z),Pt(x+.7,y+n*.42+.05,z),Pt(x-.05,y+n*.42+.05,z)]:[Pt(x-.05,y-.05,z),Pt(x+n*.42+.05,y-.05,z),Pt(x+n*.42+.05,y+.7,z),Pt(x-.05,y+.7,z)];
+  return`<polygon points="${pts(q)}" fill="#6a6670"/><path d="${g}" stroke="#f4efe2" stroke-width="1.4" opacity=".8" fill="none"/>`}
+function solar(x,y,z,n=3){let s="";for(let k=0;k<n;k++){const yy=y+k*.36,q=[Pt(x,yy,z+1.5),Pt(x+.9,yy,z+1.5),Pt(x+.9,yy+.26,z+5),Pt(x,yy+.26,z+5)];
+  s+=`<polygon points="${pts([Pt(x,yy+.26,z),Pt(x+.9,yy+.26,z),Pt(x+.9,yy+.26,z+5),Pt(x,yy+.26,z+5)])}" fill="#5a5660"/><polygon points="${pts(q)}" fill="#2f4e78"/>`;
+  let g="";for(let u=1;u<4;u++){const a=Pt(x+u*.225,yy,z+1.5),b=Pt(x+u*.225,yy+.26,z+5);g+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`}
+  const m1=Pt(x,yy+.13,z+3.25),m2=Pt(x+.9,yy+.13,z+3.25);g+=`M${m1[0].toFixed(1)} ${m1[1].toFixed(1)}L${m2[0].toFixed(1)} ${m2[1].toFixed(1)}`;
+  s+=`<path d="${g}" stroke="#7fa6d4" stroke-width=".8" fill="none" opacity=".8"/><polygon points="${pts([Pt(x,yy,z+1.5),Pt(x+.35,yy,z+1.5),Pt(x+.2,yy+.26,z+5),Pt(x,yy+.26,z+5)])}" fill="#bcd8ff" opacity=".22"/>`}return s}
+function forklift(x,y,col,z=6){return gshadow(x,y,.34,.24,z)+box(x,y,.3,.22,5,col,z)+box(x+.04,y+.03,.16,.16,5,"#3b3a40",z+5,{roof:col})+box(x+.3,y+.02,.03,.18,11,"#4a4850",z)+box(x+.33,y+.03,.16,.04,1,"#4a4850",z+1)+box(x+.33,y+.15,.16,.04,1,"#4a4850",z+1)}
+function pallet(x,y,z=6,h=7,col="#d6ae74"){return gshadow(x,y,.32,.32,z)+box(x,y,.32,.32,1.5,"#9a7a52",z)+box(x+.02,y+.02,.28,.28,h,col,z+1.5)}
+function container(x,y,col,rot,z=6){const w=rot?.28:.72,d=rot?.72:.28;let s=box(x,y,w,d,8,col,z);let g="";
+  for(let k=1;k<6;k++){if(rot){const a=Pt(x+w,y+k*d/6,z+.6),b=Pt(x+w,y+k*d/6,z+7.4);g+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`}else{const a=Pt(x+k*w/6,y+d,z+.6),b=Pt(x+k*w/6,y+d,z+7.4);g+=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`}}
+  return s+`<path d="${g}" stroke="${mix(col,"#000000",.35)}" stroke-width="1" opacity=".55" fill="none"/>`}
+function pile(x,y,r,h,col,z=6){const[cx,cy]=Pt(x,y,z),rx=r*TW*.72,ry=rx/2;
+  return`<ellipse cx="${cx+4}" cy="${cy+2}" rx="${rx*1.05}" ry="${ry}" fill="${PAL.shadow}" opacity=".25"/><path d="M${cx-rx} ${cy}Q${cx-rx*.35} ${cy-h*1.15} ${cx} ${cy-h}Q${cx+rx*.35} ${cy-h*1.1} ${cx+rx} ${cy}A${rx} ${ry} 0 0 1 ${cx-rx} ${cy}Z" fill="${face(col,-.25)}"/><path d="M${cx-rx} ${cy}Q${cx-rx*.35} ${cy-h*1.15} ${cx} ${cy-h}Q${cx-rx*.1} ${cy-h*.3} ${cx-rx*.15} ${cy+ry*.9}A${rx} ${ry} 0 0 1 ${cx-rx} ${cy}Z" fill="${face(col,.1)}"/>`+[[-.4,-.3],[.2,-.5],[-.1,-.7],[.35,-.2]].map(([u,v])=>`<circle cx="${cx+u*rx}" cy="${cy+v*h}" r="1.6" fill="${face(col,.35)}"/>`).join("")}
+function awning(x,y,w,z,col){ // 挂在左立面（y=常数）上的条纹遮阳棚
+  let s="";const n=Math.max(3,Math.round(w/.16));for(let k=0;k<n;k++){const u=x+k*w/n,q=[Pt(u,y,z),Pt(u+w/n,y,z),Pt(u+w/n,y+.22,z-5),Pt(u,y+.22,z-5)];s+=`<polygon points="${pts(q)}" fill="${k%2?"#fbf1dc":col}"/>`}
+  const a=Pt(x,y+.22,z-5),b=Pt(x+w,y+.22,z-5);return s+`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${mix(col,"#000000",.3)}" stroke-width="1.4"/>`}
+function bench(x,y,rot,z=7.6){return rot?box(x,y,.1,.36,2.5,"#9a6e44",z)+box(x+.08,y,.03,.36,4,"#7a5636",z+2.5):box(x,y,.36,.1,2.5,"#9a6e44",z)+box(x,y-.0,.36,.03,4,"#7a5636",z+2.5)}
+function planter(x,y,z=7.6){const[a,b]=Pt(x+.15,y+.15,z+5);return box(x,y,.3,.3,4,"#c9b89a",z)+`<circle cx="${a}" cy="${b-2}" r="7" fill="url(#leafG)"/><circle cx="${a-3}" cy="${b-5}" r="3" fill="#a6d77c"/>`+[0,1].map(k=>`<circle cx="${a+(k?4:-5)}" cy="${b+(k?-1:1)}" r="1.8" fill="${k?"#f4b6a8":"#fff6d8"}"/>`).join("")}
+function props(i){const c=G.C[i];if(!c.alive)return[];const col=COL[i],out=[];const A=(d,s)=>out.push([d,s]);
+  if(i===0){A(7.4,lot(6.98,.12,3,0)+car(7.05,.3,"#e8e0d0",1)+car(7.47,.3,"#46a6e8",1));A(7.1,pallet(6.1,1.25,9,6)+pallet(6.45,1.25,9,9))}
+  if(i===1){A(14.4,forklift(9.05,5.15,"#f5c13c")+pallet(9.55,5.1,6,8));A(13.5,awning(8.1,4.6,1.2,26,col))}
+  if(i===2){A(16.5,solar(8.55,6.12,35,3));A(16.6,box(9.55,7.9,.38,.3,9,"#a8acb6",6)+`<polygon points="${pts([Pt(9.55,8.2,9),Pt(9.93,8.2,9),Pt(9.93,8.2,11),Pt(9.55,8.2,11)])}" fill="#f5c13c"/>`)}
+  if(i===3){A(15.6,lot(3.55,9.62,5,0,9.02)+[0,1,2,3].map(k=>car(3.62+k*.42,9.72,["#e5534b","#f5c13c","#46a6e8","#fbf5ea"][k],1,9)).join(""));A(14.5,awning(3.5,9.6,1.1,29,col))}
+  if(i===4){A(8.0,container(-.6,8.55,"#c8604c",0,0)+container(-.6,8.55,"#5c9bcb",0,8));A(8.3,forklift(.45,8.6,"#f5c13c",6))}
+  if(i===5){A(5.0,pile(-.15,5.2,.42,22,"#6a6470")+pile(.55,5.35,.3,15,"#8a7a6a"));A(5.6,box(.95,5.05,.34,.24,4,"#4a4850",6)+pile(1.12,5.17,.15,6,"#3a3a42",10))}
+  return out}
+function staticWorld(){
+  extraDefs="";gradN=0;let items=[];const add=(d,s)=>items.push({d,s});
+  // 海
+  let sea="";
+  for(let k=0;k<44;k++){const x=-14+((k*37)%40)+((k*13)%7)/7,y=-14+((k*53)%40)+((k*29)%5)/5;if(x>-2.2&&x<12.2&&y>-2.2&&y<12.2)continue;const[a,b]=Pt(x,y),L=4+(k%4)*2.5,dir=k%2?1:-1,dur=4+(k%5);
+    sea+=`<line x1="${(a-L).toFixed(0)}" y1="${(b-L*.5*dir).toFixed(0)}" x2="${(a+L).toFixed(0)}" y2="${(b+L*.5*dir).toFixed(0)}" stroke="#e6fbf6" stroke-width="${k%3?1.6:2.4}" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;${k%3?.35:.6};0" dur="${dur}s" begin="${(k*.37).toFixed(1)}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;${(6*dir).toFixed(0)} 3" dur="${dur}s" begin="${(k*.37).toFixed(1)}s" repeatCount="indefinite"/></line>`}
+  // 浅滩：岛周围一圈浅色海水，边缘柔化
+  const shoal=(m,col,op,blur)=>`<polygon points="${pts([Pt(-m,-m),Pt(10+m,-m),Pt(10+m,10+m),Pt(-m,10+m)])}" fill="${col}" opacity="${op}" ${blur?'filter="url(#shoal)"':""} stroke-linejoin="round"/>`;
+  sea+=shoal(3.2,"#5fb8b8",.55,1)+shoal(1.9,"#7fcfc4",.7,1)+shoal(1.1,"#a6e0d2",.8,1);
+  // 闪光
+  for(let k=0;k<22;k++){const x=-8+((k*29)%27),y=-8+((k*47)%27);if(x>-3&&x<13&&y>-3&&y<13)continue;const[a,b]=Pt(x,y);sea+=`<path d="M${a} ${b-5}l2 5-2 5-2-5z" fill="#fff" opacity="0"><animate attributeName="opacity" values="0;.9;0" dur="${2.5+k%3}s" begin="${(k*.4).toFixed(1)}s" repeatCount="indefinite"/></path>`}
+  add(-100,sea);
+  {const S=[-.6,10.6],q=(x1,y1,x2,y2,z1,z2)=>pts([Pt(x1,y1,z1),Pt(x2,y2,z1),Pt(x2,y2,z2),Pt(x1,y1,z2)]);
+   add(-97,`<g opacity=".8"><polygon points="${q(-.6,10.6,10.6,10.6,-10,-58)}" fill="url(#uwL)"/><polygon points="${q(10.6,-.6,10.6,10.6,-10,-58)}" fill="url(#uwR)"/></g>`)}
+  // 泡沫线：贴着沙滩一圈，轻轻呼吸
+  {const f=m=>pts([Pt(-m,-m),Pt(10+m,-m),Pt(10+m,10+m),Pt(-m,10+m)]);
+   const lap=k=>`<polygon points="${f(.7)}" fill="none" stroke="#f4fffb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0" stroke-dasharray="40 30 90 40 60 26"><animate attributeName="points" values="${f(.7)};${f(1.25)}" dur="6s" begin="${k*3}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.38;0" dur="6s" begin="${k*3}s" repeatCount="indefinite"/><animate attributeName="stroke-width" values="3;.8" dur="6s" begin="${k*3}s" repeatCount="indefinite"/></polygon>`;
+   add(-96,lap(0)+lap(1));
+   add(-95,`<polygon points="${f(.66)}" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" opacity=".5" filter="url(#foamF)"/>`)}
+  add(-90,box(-.6,-.6,11.2,11.2,10,PAL.sand,-10)+`<polygon points="${pts([Pt(-.6,-.6),Pt(10.6,-.6),Pt(10.6,10.6),Pt(-.6,10.6),Pt(-.6,-.6),Pt(-.42,-.42),Pt(-.42,10.42),Pt(10.42,10.42),Pt(10.42,-.42),Pt(-.42,-.42)])}" fill="#e3c48c" fill-rule="evenodd" opacity=".8"/>`+box(0,0,10,10,14,PAL.dirt,-10)+box(0,0,10,10,6,PAL.grass,0));
+  // 草地斑块与小花
+  {let g="";const diam=(x,y,r,col,op)=>`<polygon points="${pts([Pt(x-r,y,6.2),Pt(x,y-r,6.2),Pt(x+r,y,6.2),Pt(x,y+r,6.2)])}" fill="${col}" opacity="${op}"/>`;
+   const sp=[[.6,.8],[2.2,9.3],[9.3,.7],[9.2,9.2],[.5,5.3],[9.5,4.6],[5.4,.4],[4.6,9.6],[2.6,5.4],[7.4,4.4],[5.6,7.4],[4.2,2.6]];
+   sp.forEach(([x,y],k)=>{const[a,b]=Pt(x,y,6.2),r=(.5+(k%3)*.15)*TW/2;g+=`<ellipse cx="${a}" cy="${b}" rx="${r}" ry="${r/2}" fill="${k%2?"#b2d877":"#8cc25a"}" opacity=".45" filter="url(#soft)"/>`});
+   for(let k=0;k<46;k++){const x=.2+((k*37)%96)/10,y=.2+((k*61)%96)/10;if(x>.9&&x<9.1&&y>.9&&y<9.1&&!(x>2&&x<8&&y>2&&y<8))continue;if(x>3.1&&x<6.9&&y>3.1&&y<6.9)continue;const[a,b]=Pt(x,y,6.2);g+=`<circle cx="${a}" cy="${b}" r="1.8" fill="${["#fff6d8","#f4b6a8","#f6dc7a"][k%3]}"/>`}
+   add(-89,g)}
+  // 沙滩上的石头和棕榈
+  {let r="";[[-.35,3.1],[10.3,1.4],[2.2,10.35],[10.35,9.6],[-.4,8.4]].forEach(([x,y],k)=>{const[a,b]=Pt(x,y,0),sc=.8+(k%3)*.25;r+=`<g transform="translate(${a} ${b}) scale(${sc})"><ellipse cx="3" cy="3" rx="16" ry="6" fill="${PAL.shadow}" opacity=".2"/><path d="M-14 2C-15-6-8-13 0-13C9-13 15-6 14 2C10 5-10 5-14 2Z" fill="#a8a29a"/><path d="M-14 2C-15-6-8-13 0-13C-4-9-6-3-4 4C-8 4-12 3-14 2Z" fill="#c4beb4"/><path d="M14 2C15-4 11-9 6-11C9-6 9-1 6 4C9 4 12 3 14 2Z" fill="#8e887f"/></g>`});
+   const palm=(x,y)=>{const[a,b]=Pt(x,y,1);return`<g transform="translate(${a} ${b})"><ellipse cx="8" cy="2" rx="14" ry="5" fill="${PAL.shadow}" opacity=".22"/><path d="M0 0q3-18 9-34" fill="none" stroke="#9a6a40" stroke-width="4" stroke-linecap="round"/><g transform="translate(9 -34)" fill="#4f9a4a"><path d="M0 0q-16-6-24 6q12-8 24-6z"/><path d="M0 0q16-6 24 6q-12-8-24-6z"/><path d="M0 0q-6-14-18-16q12 2 18 16z" fill="#3d7d3a"/><path d="M0 0q8-14 20-14q-12 2-20 14z" fill="#3d7d3a"/></g></g>`};
+   add(-85,r);add(10.6+.2,palm(-.3,10.3));add(12.6,palm(10.3,10.3));add(-0.4,palm(-.35,.6))}
+  // 码头：木板 + 桩子
+  {let d=box(10.2,6,2.6,1.2,4,"#b88a5a",0);for(let k=0;k<4;k++)d+=box(10.4+k*.7,7.1,.12,.12,10,"#7a5a3a",-6);for(let k=0;k<8;k++){const a=Pt(10.2+k*.33,6,4.1),b=Pt(10.2+k*.33,7.2,4.1);d+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#9a6e44" stroke-width="1.2"/>`}add(-80,d)}
+  let road="";for(const[x,y,w,d]of[[1,1,8,1],[8,1,1,8],[1,8,8,1],[1,1,1,8]])road+=box(x,y,w,d,1.5,PAL.road,6);
+  const CURB="#d9d3c7";for(const[x,y,w,d]of[[.88,.88,8.24,.12],[9,.88,.12,8.24],[.88,9,8.24,.12],[.88,.88,.12,8.24],[2,2,6,.12],[7.88,2,.12,6],[2,7.88,6,.12],[2,2,.12,6]])road+=box(x,y,w,d,2.6,CURB,6);
+  // 每家门口一条斑马线
+  for(const st of SITE){const[rx,ry]=st.road,hor=ry===1.5||ry===8.5;for(let k=0;k<4;k++){const o=1.12+k*.2+(ry>5||rx>5?7:0)*0;let q;
+    if(hor){const yy=(ry===1.5?1:8)+.12+k*.2;q=[Pt(rx-.35,yy,7.6),Pt(rx+.35,yy,7.6),Pt(rx+.35,yy+.1,7.6),Pt(rx-.35,yy+.1,7.6)]}
+    else{const xx=(rx===8.5?8:1)+.12+k*.2;q=[Pt(xx,ry-.35,7.6),Pt(xx+.1,ry-.35,7.6),Pt(xx+.1,ry+.35,7.6),Pt(xx,ry+.35,7.6)]}
+    road+=`<polygon points="${pts(q)}" fill="#f4efe2" opacity=".85"/>`}}
+  const dash=(x1,y1,x2,y2)=>{const a=Pt(x1,y1,7.6),b=Pt(x2,y2,7.6);return`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${PAL.line}" stroke-width="2" stroke-dasharray="10 12" opacity=".45"/>`};
+  road+=dash(1.5,1.5,8.5,1.5)+dash(8.5,1.5,8.5,8.5)+dash(8.5,8.5,1.5,8.5)+dash(1.5,8.5,1.5,1.5);add(-70,road);
+  [[.4,4.3],[.5,6.2],[3.1,.4],[6.4,.35],[9.4,3.6],[9.5,5.4],[4.1,9.5],[6.6,9.6],[2.9,9.5],[.4,9.3],[9.4,9.4],[2.5,2.5],[7.5,2.6],[2.6,7.4],[7.6,7.4],[3.2,4.6],[6.8,5.2]].forEach(([x,y],k)=>add(x+y+.2,k%3===0?pine(x,y,.9):tree(x,y,.75+(k%3)*.12)));
+  {let lp="";[[2.15,2.15],[7.85,2.15],[7.85,7.85],[2.15,7.85],[5,2.15],[7.85,5],[5,7.85],[2.15,5]].forEach(([x,y])=>{const[a,b]=Pt(x,y,8),[c2,d2]=Pt(x,y,40);lp+=`<g><line x1="${a}" y1="${b}" x2="${c2}" y2="${d2}" stroke="#5a5560" stroke-width="2.4"/><circle cx="${c2}" cy="${d2}" r="3.6" fill="#f7efd8" stroke="#5a5560" stroke-width="1.2"/><circle class="lampGlow" cx="${c2}" cy="${d2}" r="16" fill="#ffd98a" opacity="0" filter="url(#glow)"/></g>`});add(9.9,lp)}
+  [[1.7,-.35,"#c98a6a"],[2.65,-.25,"#7f9fb8"],[7.2,9.35,"#8fae7f"],[8.2,9.45,"#c98a6a"],[9.35,4.95,"#a8919f"]].forEach(([x,y,c])=>add(x+y+.6,house(x,y,c)));
+  {let pz=`<polygon points="${pts([Pt(2.35,2.35,7.6),Pt(7.65,2.35,7.6),Pt(7.65,7.65,7.6),Pt(2.35,7.65,7.6)])}" fill="#e7dcc6"/>`;
+   for(let k=1;k<9;k++){const u=2.35+k*.59,a=Pt(u,2.35,7.6),b=Pt(u,7.65,7.6),c=Pt(2.35,u,7.6),d=Pt(7.65,u,7.6);pz+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#d6c9ae" stroke-width="1"/><line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#d6c9ae" stroke-width="1"/>`}
+   [[2.45,2.45],[7.0,2.45],[7.0,7.0],[2.45,7.0]].forEach(([x,y])=>{pz+=box(x,y,.55,.55,3,"#b8a98e",7.6,{roof:"#7fb85a"})});
+   add(-65,pz)}
+  {const[a,b]=Pt(2.78,5,9);add(7.9,`<g transform="translate(${a} ${b})"><ellipse rx="22" ry="11" fill="#cfc2a8" stroke="#a8977a" stroke-width="2"/><ellipse cy="-2" rx="18" ry="8.5" fill="#7fcfd8"/><rect x="-2.5" y="-18" width="5" height="16" fill="#d9cdb4"/><ellipse cy="-18" rx="8" ry="4" fill="#cfc2a8"/>${[0,1,2,3].map(k=>`<circle cx="0" cy="-22" r="2.2" fill="#bfe8ee" opacity="0"><animate attributeName="cy" values="-22;-34;-6" dur="1.2s" begin="${k*.3}s" repeatCount="indefinite"/><animate attributeName="cx" values="0;${[-8,8,-4,4][k]};${[-12,12,-7,7][k]}" dur="1.2s" begin="${k*.3}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" dur="1.2s" begin="${k*.3}s" repeatCount="indefinite"/></circle>`).join("")}</g>`)}
+  // 交易所
+  let ex=shadowOf(3.3,3.3,3.4,3.4,60,6)+box(3.2,3.2,3.6,3.6,8,"#e8dcc0",6)+box(3.6,3.6,2.8,2.8,40,"#f3ead2",14);for(let k=0;k<4;k++)ex+=cyl(3.9+k*.75,6.25,.16,36,"#fffaf0",14,10);
+  ex+=box(3.45,3.45,3.1,3.1,6,"#d9c48e",54,{roof:"#e8d6a2"})+cyl(5,5,1.15,6,"#e8d6a2",60,24)+cyl(5,5,.95,16,"#e2b84a",66,24);
+  // 屋顶四角旗杆：前三名的颜色
+  [[3.7,3.7],[6.3,3.7],[6.3,6.3]].forEach(([fx,fy],k)=>{const[a,b]=Pt(fx,fy,60);ex+=`<g transform="translate(${a} ${b})"><rect x="-1" y="-34" width="2" height="34" fill="#6a5a48"/><path class="rankFlag" data-k="${k}" d="M1-34h20l-4 6 4 6H1z" fill="#c9b48a" stroke="#3b3029" stroke-width="1.2"><animateTransform attributeName="transform" type="skewY" values="0;-5;0;4;0" dur="${2.2+k*.3}s" repeatCount="indefinite"/></path></g>`});const[dx,dy]=Pt(5,5,92);ex+=`<g transform="translate(${dx} ${dy})"><circle r="10" fill="#ffd76a"/><text y="5" text-anchor="middle" font-family="Fredoka, Noto Sans SC, sans-serif" font-weight="700" font-size="13" fill="#6b4812">¥</text></g>`;
+  const[sx,sy]=Pt(4.2,6.95,47);ex+=`<g transform="matrix(0.894 0.447 0 1 ${sx} ${sy})"><rect x="0" y="-22" width="112" height="26" rx="5" fill="#3b3029" stroke="#c9a24a" stroke-width="2"/><text x="56" y="-4" text-anchor="middle" font-family="Noto Sans SC" font-weight="900" font-size="15" letter-spacing="4" fill="#f1d58a">交 易 所</text></g>`;
+  // 台阶
+  for(let k=0;k<3;k++)ex+=box(3.9,6.8+k*.14,2.2,.16,6-k*2,"#e4d8bf",6);
+  add(10.1,ex);
+  for(let i=0;i<N;i++)for(const[d,ps]of props(i))add(d,ps);
+  // 广场：长椅和花箱
+  {[[2.55,4.1,1],[2.55,5.5,1],[7.3,4.1,1],[7.3,5.5,1]].forEach(([x,y,r])=>add(x+y+.3,bench(x,y,r)));[[2.5,6.6],[6.95,2.5]].forEach(([x,y])=>add(x+y+.4,planter(x,y)))}
+  for(let i=0;i<N;i++){const c=G.C[i];const[x,y]=SITE[i].b;add(x+y+2.4,`<g class="bld" data-i="${i}">${building(i,{dead:!c.alive,producing:c.alive&&c.lastProd>0,flag:c.alive&&c.ctrl>=0?c.ctrl:-1})}${growth(i)}</g>`);const[cx,cy]=CRATE[i];add(cx+cy+.5,crates(i))}
+  // 远处小岛 + 灯塔
+  const islet=(x,y,sz,extra)=>{const S=sz;let t=`<polygon points="${pts([Pt(x-S-.5,y-S-.5),Pt(x+S+.5,y-S-.5),Pt(x+S+.5,y+S+.5),Pt(x-S-.5,y+S+.5)])}" fill="#7fcfc4" opacity=".7" filter="url(#shoal)"/>`;t+=box(x-S,y-S,S*2,S*2,6,PAL.sand,-4)+box(x-S*.6,y-S*.6,S*1.2,S*1.2,4,PAL.grass,2);return t+(extra||"")};
+  {const[a,b]=Pt(-3.2,13.4,6);add(-61,islet(-3.2,13.4,.9,`<g transform="translate(${a} ${b})"><rect x="-6" y="-46" width="12" height="46" fill="#fbf5ea"/><rect x="-6" y="-34" width="12" height="7" fill="#c8604c"/><rect x="-6" y="-18" width="12" height="7" fill="#c8604c"/><rect x="-8" y="-56" width="16" height="10" rx="2" fill="#3b3029"/><circle class="lampGlow" cy="-51" r="22" fill="#ffe08a" opacity="0" filter="url(#glow)"><animate attributeName="r" values="14;26;14" dur="2s" repeatCount="indefinite"/></circle><path d="M-9-56h18l-9-8z" fill="#c8604c"/></g>`))}
+  add(-61,islet(14.5,-3.5,.7,tree(14.5,-3.5,.8)+pine(14.2,-3.2,.7)));
+  add(-61,islet(-4.5,-2.5,.55,pine(-4.75,-2.7,.75)+pine(-4.35,-2.85,.6)+(()=>{const[a,b]=Pt(-4.3,-2.2,2);return`<g transform="translate(${a} ${b}) scale(.6)"><path d="M-14 2C-15-6-8-13 0-13C9-13 15-6 14 2C10 5-10 5-14 2Z" fill="#a8a29a"/><path d="M-14 2C-15-6-8-13 0-13C-4-9-6-3-4 4C-8 4-12 3-14 2Z" fill="#c4beb4"/></g>`})()));
+  // 浮标：一红一白，跟着浪轻轻晃
+  [[12.4,3.2,"#c8604c"],[-2.2,6.8,"#f3ead8"],[6.2,12.6,"#c8604c"]].forEach(([x,y,c],k)=>{const[a,b]=Pt(x,y,0);add(-60,`<g transform="translate(${a} ${b})"><ellipse cy="3" rx="9" ry="3" fill="#1d5a6a" opacity=".35"/><g><path d="M-5 2L-3.5-12H3.5L5 2Z" fill="${c}"/><path d="M-5 2L-3.5-12H0V2Z" fill="#fff" opacity=".18"/><rect x="-4" y="-7" width="8" height="2.5" fill="#fbf1dc"/><circle cy="-14" r="2.2" fill="#ffd76a"/><animateTransform attributeName="transform" type="rotate" values="-6;6;-6" dur="${3+k*.7}s" repeatCount="indefinite"/></g></g>`)});
+  // 小渔船：在灯塔岛附近慢慢转圈
+  {const[a,b]=Pt(-1.6,12.2,0);add(-60,`<g transform="translate(${a} ${b})"><g><ellipse cy="5" rx="16" ry="4" fill="#1d5a6a" opacity=".3"/><path d="M-16 0H14L9 6H-12Z" fill="#c98a4a"/><path d="M-16 0H14L13 2H-15Z" fill="#e8b06a"/><rect x="-4" y="-9" width="9" height="9" fill="#fbf1dc"/><rect x="-4" y="-11" width="10" height="2.5" fill="#5c9bcb"/><line x1="8" y1="0" x2="8" y2="-22" stroke="#6a5a48" stroke-width="1.6"/><path d="M8-22L20 0" stroke="#6a5a48" stroke-width=".8" fill="none"/><animateTransform attributeName="transform" type="translate" values="0 0;-24 -6;-40 4;-18 12;0 0" dur="38s" repeatCount="indefinite"/></g><animateTransform attributeName="transform" type="rotate" values="-3;3;-3" dur="3.2s" additive="sum" repeatCount="indefinite"/></g>`)}
+  // 远处货轮：慢慢绕岛
+  {const path=[[-7,-6],[17,-6],[17,17],[-7,17],[-7,-6]].map(([x,y],k)=>{const p=Pt(x,y,0);return(k?"L":"M")+p[0].toFixed(0)+" "+p[1].toFixed(0)}).join("");
+   add(-62,`<g><g><ellipse cx="0" cy="6" rx="34" ry="9" fill="#1d5a6a" opacity=".35"/><polygon points="-34,0 22,-14 34,-6 -22,8" fill="#5a6470"/><polygon points="-22,8 34,-6 34,0 -22,14" fill="#3e4650"/>${[0,1,2].map(k=>`<polygon points="${-20+k*14},-4 ${-8+k*14},-7 ${-8+k*14},-15 ${-20+k*14},-12" fill="${["#c8604c","#5c9bcb","#e2a04f"][k]}"/>`).join("")}<rect x="16" y="-22" width="10" height="12" fill="#fbf5ea" transform="skewY(-14)"/></g><animateMotion dur="160s" repeatCount="indefinite" path="${path}"/></g>`)}
+  // 船
+  {const[bx,by]=Pt(13,7.6,0);add(-60,`<g transform="translate(${bx} ${by})"><polygon points="-30,0 22,-16 34,-8 -18,8" fill="#fff8ea"/><polygon points="-18,8 34,-8 34,-2 -18,14" fill="#c84a3a"/><animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="3s" additive="sum" repeatCount="indefinite"/></g>`)}
+  items.sort((a,b)=>a.d-b.d);$("L0").innerHTML=items.map(i=>`<g data-d="${i.d}">${i.s}</g>`).join("");
+  $("defs").innerHTML=baseDefs()+extraDefs;daylight();bakeWorld();
+}
+
+// ===== 性能：静态场景烘焙成图片 =====
+// 岛上上千个多边形和模糊滤镜，只要旁边有一个小动画在动，浏览器就会整片重画，手机因此发热。
+// 每次结算后把不动的部分拍成一张图（海面以下一张、岛一张），只把真正会动的元素留成活的。
+const BX=[-120,-160,1860,1240];let bakeSeq=0,bakeURLs=[];
+function bakeWorld(){const src=$("L0"),seq=++bakeSeq,tmp=src.cloneNode(true);
+  // 点击区：每家公司的建筑留一份透明副本（去掉动画和滤镜），点击判定不变
+  let hit="";tmp.querySelectorAll(".bld").forEach(b=>{const c=b.cloneNode(true);c.querySelectorAll("animate,animateTransform,animateMotion,text").forEach(e=>e.remove());c.querySelectorAll("[filter]").forEach(e=>e.removeAttribute("filter"));hit+=c.outerHTML});
+  const set=new Set([...tmp.querySelectorAll("animate,animateTransform,animateMotion")].map(a=>a.parentElement));tmp.querySelectorAll("text").forEach(t=>set.add(t));
+  const tg=[...set].filter(t=>{for(let p=t.parentElement;p&&p!==tmp;p=p.parentElement)if(set.has(p))return false;return true});
+  const lv=[[],[]];for(const t of tg){let it=t;while(it.parentElement&&it.parentElement!==tmp)it=it.parentElement;const up=+it.dataset.d>=-90?1:0;
+    let h=t.outerHTML;for(let p=t.parentElement;p&&p!==tmp;p=p.parentElement){const tr=p.getAttribute("transform"),op=p.getAttribute("opacity");if(tr||op)h=`<g${tr?` transform="${tr}"`:""}${op?` opacity="${op}"`:""}>${h}</g>`}
+    lv[up].push(h);t.remove()}
+  const kids=[...tmp.children],part=k=>kids.filter(g=>(+g.dataset.d>=-90)===!!k).map(g=>g.outerHTML).join("");
+  const defs=$("defs").innerHTML,mk=html=>URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BX.join(" ")}" width="${BX[2]}" height="${BX[3]}"><defs>${defs}</defs>${html}</svg>`],{type:"image/svg+xml"}));
+  const urls=[mk(part(0)),mk(part(1))];
+  const ld=u=>new Promise(r=>{const im=new Image();im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(r,r)};im.onerror=r;im.src=u});
+  Promise.all(urls.map(ld)).then(()=>{if(seq!==bakeSeq){urls.forEach(u=>URL.revokeObjectURL(u));return}
+    for(const[k,id]of[[0,"bkA"],[1,"bkB"]]){const im=$(id);im.setAttribute("x",BX[0]);im.setAttribute("y",BX[1]);im.setAttribute("width",BX[2]);im.setAttribute("height",BX[3]);im.setAttribute("href",urls[k])}
+    $("lvA").innerHTML=lv[0].join("");$("lvB").innerHTML=lv[1].join("");$("hit").innerHTML=hit;
+    // 新挂上的 SMIL 动画要接上全局时间轴
+    bakeURLs.forEach(u=>URL.revokeObjectURL(u));bakeURLs=urls;src.innerHTML="";const r=rank();document.querySelectorAll(".rankFlag").forEach(f=>f.setAttribute("fill",COL[r[+f.dataset.k]]))})}
+document.addEventListener("visibilitychange",()=>{for(const id of["wSea","world"]){const w=$(id);document.hidden?w.pauseAnimations():w.unpauseAnimations()}});
+// 每家员工的走动路线：都在楼的正面（朝镜头那侧）的地台上，第三个数是地面高度
+const WALK=[[[4.25,1.5],[5.9,1.5],9],[[8.0,4.82],[9.6,4.82],9],[[9.9,6.1],[9.9,7.7],9],[[6.48,8.5],[6.48,9.9],9],[[1.2,5.95],[1.2,7.6],9],[[.25,4.85],[1.55,4.85],6.5]];
+function person(col,carry){const L=mix(col,"#ffffff",.22),D=mix(col,"#000000",.25);
+  return`<g><ellipse cy="1" rx="5" ry="2" fill="${PAL.shadow}" opacity=".3"/><g><path d="M-4.2 0V-9a4.2 4.2 0 0 1 8.4 0V0z" fill="${D}"/><path d="M-4.2 0V-9a4.2 4.2 0 0 1 4.2-4.2V0z" fill="${L}"/><circle cy="-16.2" r="3.4" fill="#e9c4a2"/><path d="M-3.4-16.2a3.4 3.4 0 0 1 3.4-3.4v6.8a3.4 3.4 0 0 1-3.4-3.4z" fill="#f8dcc0"/>${carry?`<rect x="-4" y="-11" width="8" height="5.5" rx="1" fill="#d6ae74"/><rect x="-4" y="-11" width="4" height="5.5" fill="#e6c28c"/>`:""}<animateTransform attributeName="transform" type="translate" values="0 0;0 -1;0 0" dur=".55s" repeatCount="indefinite"/></g></g>`}
+function workers(i){const c=G.C[i];const n=Math.min(9,Math.ceil(c.emp/18));const[[x1,y1],[x2,y2],gz]=WALK[i],alongX=y1===y2;let s="";
+  for(let k=0;k<n;k++){const off=(k%2?.1:-.1),a=Pt(x1+(alongX?0:off),y1+(alongX?off:0),gz),b=Pt(x2+(alongX?0:off),y2+(alongX?off:0),gz);const dur=7+(k*1.7)%4;
+    const wc=c.ctrl>=0?COL[c.ctrl]:COL[i];s+=`<g>${person(wc,k%3===1)}<animateMotion dur="${dur.toFixed(1)}s" repeatCount="indefinite" begin="-${(k*dur/n).toFixed(1)}s" path="M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${a[0]} ${a[1]}"/></g>`}
+  return s}
+function crowd(i,leaving,n=4){const[[x1,y1],,gz]=WALK[i],home=Pt(x1,y1,gz),dock=Pt(11.6,6.6,4);const g=document.createElementNS(NS,"g");let s="";
+  for(let k=0;k<n;k++){const a=leaving?home:dock,b=leaving?dock:home;s+=`<g opacity="1">${person(leaving?"#9a9590":COL[i],leaving)}<animateMotion dur="4.5s" begin="${(k*.35).toFixed(2)}s" fill="freeze" path="M${a[0]+k*4} ${a[1]}L${b[0]} ${b[1]+k*3}"/><animate attributeName="opacity" values="1;1;0" dur="4.5s" begin="${(k*.35).toFixed(2)}s" fill="freeze"/></g>`}
+  g.innerHTML=s;g.setAttribute("transform","translate(0 0)");$("L3").appendChild(g);g.querySelectorAll("animate,animateMotion").forEach(a=>{try{a.beginElement()}catch(e){}});setTimeout(()=>g.remove(),6500)}
+function truckSvg(col){const p=a=>pts(a.map(([u,v,z])=>[(u-v)*TW/2/86*16,(u+v)*TH/2/43*8-z]));
+  // 以 (0,0) 为中心的小型等距货车：货厢在后，车头在前
+  const bx=(x,y,w,d,h,c,z)=>{const t=[[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]],l=[[x,y+d,z],[x+w,y+d,z],[x+w,y+d,z+h],[x,y+d,z+h]],r=[[x+w,y,z],[x+w,y+d,z],[x+w,y+d,z+h],[x+w,y,z+h]];return`<polygon points="${p(l)}" fill="${face(c,-.12)}"/><polygon points="${p(r)}" fill="${face(c,-.32)}"/><polygon points="${p(t)}" fill="${face(c,.15)}"/>`};
+  return`<g><ellipse cx="1" cy="5" rx="17" ry="6" fill="${PAL.shadow}" opacity=".28"/><circle cx="-7" cy="5" r="2.4" fill="#2e2a30"/><circle cx="5" cy="9" r="2.4" fill="#2e2a30"/>${bx(-1,-.45,1.3,.9,11,col,2)}${bx(.3,-.45,.55,.9,8,"#f1ead9",2)}${(()=>{const q=p([[.85,-.3,7],[.85,.3,7],[.85,.3,4],[.85,-.3,4]]);return`<polygon points="${q}" fill="#86a3b8"/>`})()}</g>`}
+function animWorld(){ // 货车、烟、乌云、小人：每次结算刷新
+  let s="";TRUCKS=[];
+  for(let i=0;i<N;i++)if(G.C[i].alive)s+=workers(i);
+  for(let i=0;i<N;i++){const c=G.C[i];if(!c.alive||!c.lastSold||!G.C[down(i)].alive)continue;
+    const n=Math.min(3,1+Math.floor(c.lastSold/12));
+    for(let k=0;k<n;k++){TRUCKS.push({pts:routeFrom(i),col:COL[i],t:k/n})}}
+  for(let i=0;i<N;i++){const c=G.C[i];if(!c.alive)continue;
+    if(c.lastProd>0){const[x,y,z]=SITE[i].chim,[a,b]=Pt(x,y,z);for(let n=0;n<3;n++){const bg=(n*1.1+i*.4).toFixed(1);s+=`<circle cx="${a}" cy="${b}" r="8" fill="#f3efe8" opacity="0"><animate attributeName="cy" values="${b};${b-70}" dur="3.3s" begin="${bg}s" repeatCount="indefinite"/><animate attributeName="cx" values="${a};${a+26}" dur="3.3s" begin="${bg}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".75;0" dur="3.3s" begin="${bg}s" repeatCount="indefinite"/><animate attributeName="r" values="7;20" dur="3.3s" begin="${bg}s" repeatCount="indefinite"/></circle>`}}
+    if(c.cash<150){const[x,y]=SITE[i].cloud,[cx,cy]=Pt(x,y,150);s+=`<g transform="translate(${cx} ${cy})"><g fill="#5a5568"><circle cx="-34" cy="6" r="22"/><circle cx="0" cy="-6" r="30"/><circle cx="34" cy="6" r="22"/><rect x="-56" y="4" width="112" height="24" rx="12"/></g><path d="M-6 26l-10 26h10l-6 24 22-34h-10l8-16z" fill="#ffe86a" filter="url(#glow)"><animate attributeName="opacity" values="0;0;1;0;1;0;0" dur="2.6s" repeatCount="indefinite"/></path></g>`}
+  }
+  s+=eventFx();
+  $("L1").innerHTML=s;
+  const g=document.createElementNS(NS,"g");g.id="trk";$("L1").appendChild(g);
+  TRUCKS.forEach(t=>{t.len=0;t.seg=[];for(let k=1;k<t.pts.length;k++){const[a,b]=t.pts[k-1],[c,d]=t.pts[k],l=Math.hypot(c-a,d-b);t.seg.push([a,b,c,d,l]);t.len+=l}
+    t.el=document.createElementNS(NS,"g");t.el.innerHTML=`<g class="flip">${truckSvg(t.col)}</g>`;g.appendChild(t.el)});
+}
+let TRUCKS=[];
+function moveTrucks(dt){for(const t of TRUCKS){if(!t.len)continue;t.t=(t.t+dt*55/t.len)%1;let d=t.t*t.len;for(const[a,b,c,e,l]of t.seg){if(d<=l){const u=d/l,x=a+(c-a)*u,y=b+(e-b)*u;t.el.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)})`);t.el.firstChild.setAttribute("transform",c<a?"scale(-1 1)":"");break}d-=l}}}
+function eventFx(){
+  if(!G.ev)return"";const t=G.evT,ev=G.ev;let s="";
+  const top=i=>{const[x,y,z]=SITE[i].chim;return Pt(x,y,z)},mid=i=>{const[x,y]=SITE[i].b;return Pt(x+1,y+1,40)};
+  const flame=(a,b,sc,dl)=>`<g transform="translate(${a} ${b}) scale(${sc})"><path d="M0 0C-10-8-6-20 0-30C2-20 12-14 8-4C6 0 3 1 0 0Z" fill="#f2a53a"><animate attributeName="d" values="M0 0C-10-8-6-20 0-30C2-20 12-14 8-4C6 0 3 1 0 0Z;M0 0C-9-10-8-22 2-34C3-22 11-12 7-3C5 1 2 1 0 0Z;M0 0C-10-8-6-20 0-30C2-20 12-14 8-4C6 0 3 1 0 0Z" dur=".5s" begin="${dl}s" repeatCount="indefinite"/></path><path d="M0-2C-5-6-3-13 1-18C2-12 6-9 4-4C3-2 1-1 0-2Z" fill="#ffe08a"/></g>`;
+  if(ev==="工厂火灾"&&t>=0){const[a,b]=mid(t);s+=flame(a-18,b,1.3,0)+flame(a+8,b+6,1.6,.2)+flame(a+26,b-4,1.1,.35);for(let n=0;n<4;n++)s+=`<circle cx="${a}" cy="${b-30}" r="12" fill="#4a4248" opacity="0"><animate attributeName="cy" values="${b-30};${b-120}" dur="2.6s" begin="${n*.65}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="2.6s" begin="${n*.65}s" repeatCount="indefinite"/><animate attributeName="r" values="10;30" dur="2.6s" begin="${n*.65}s" repeatCount="indefinite"/></circle>`}
+  if(ev==="工人罢工"&&t>=0){const[[x1,y1],[x2,y2],gz]=WALK[t];for(let k=0;k<6;k++){const[a,b]=Pt(x1+(x2-x1)*k/5,y1+(y2-y1)*k/5,gz);s+=`<g transform="translate(${a} ${b})">${person(COL[t],false)}<g><rect x="-.8" y="-34" width="1.6" height="18" fill="#7a5a3a"/><rect x="-9" y="-40" width="18" height="11" rx="1.5" fill="#fbf5ea" stroke="#b4553e" stroke-width="1.6"/><text y="-31.5" text-anchor="middle" font-size="8" font-weight="900" fill="#b4553e">罢工</text><animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur=".8s" begin="${k*.13}s" repeatCount="indefinite"/></g></g>`}}
+  if(ev==="物流瘫痪"){CORNERS.forEach(([x,y])=>{for(let k=0;k<3;k++){const[a,b]=Pt(x-.3+k*.3,y,7.5);s+=`<g transform="translate(${a} ${b})"><path d="M-5 0L0-14 5 0Z" fill="#f08a3a" stroke="#7a3a10" stroke-width="1"/><rect x="-3" y="-8" width="6" height="2.5" fill="#fff"/></g>`}})}
+  if(ev==="原料过剩"){for(let k=0;k<10;k++){const[a,b]=Pt(10.4+(k%5)*.44,6.15+Math.floor(k/5)*.5,4);s+=`<rect x="${a-6}" y="${b-12}" width="12" height="10" rx="1.5" fill="#d6ae74" stroke="#8a6a3a" stroke-width="1"/>`}}
+  if(ev==="牛市"||ev==="股灾"){const[a,b]=Pt(5,5,140);const up=ev==="牛市";
+    if(up)for(let k=0;k<5;k++){const dx=-80+k*40;s+=`<path d="M${a+dx} ${b}l-14 20h9v24h10v-24h9z" fill="#c8604c" stroke="#fbf5ea" stroke-width="1.5" opacity="0"><animate attributeName="opacity" values="0;1;0" dur="1.6s" begin="${k*.25}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 30;0 -30" dur="1.6s" begin="${k*.25}s" repeatCount="indefinite"/></path>`}
+    else{s+=`<g transform="translate(${a} ${b-20})"><g fill="#6a6878"><circle cx="-40" cy="6" r="26"/><circle cx="0" cy="-8" r="34"/><circle cx="40" cy="6" r="26"/><rect x="-64" y="4" width="128" height="28" rx="14"/></g></g>`;for(let k=0;k<14;k++){const dx=-56+k*8.6;s+=`<line x1="${a+dx}" y1="${b+20}" x2="${a+dx-4}" y2="${b+34}" stroke="#9fc4e0" stroke-width="2" opacity=".8"><animateTransform attributeName="transform" type="translate" values="0 0;-8 70" dur=".7s" begin="${(k*.07).toFixed(2)}s" repeatCount="indefinite"/></line>`}}}
+  const icon=(i,svg)=>{const[a0,b]=mid(i),a=a0-52;return`<g transform="translate(${a} ${b-20})"><animateTransform attributeName="transform" type="translate" values="${a} ${b-20};${a} ${b-30};${a} ${b-20}" dur="1.4s" repeatCount="indefinite"/><circle r="17" fill="#fbf5ea" stroke="#3b3029" stroke-width="2.5"/>${svg}</g>`};
+  if(ev==="丑闻"&&t>=0){const[a,b]=mid(t);for(let k=0;k<5;k++){const dx=[-40,30,-10,45,-30][k],dy=[-10,0,-40,-30,20][k];s+=`<circle cx="${a+dx}" cy="${b+dy}" r="10" fill="#fff" opacity="0" filter="url(#glow)"><animate attributeName="opacity" values="0;0;1;0" dur="1.3s" begin="${k*.27}s" repeatCount="indefinite"/></circle>`}}
+  if(ev==="政府补贴"&&t>=0)s+=icon(t,`<path d="M-8 8a9 9 0 0 1 16 0z" fill="#c9a24a"/><path d="M-9 8h18v1a9 6 0 0 1-18 0z" fill="#b28a36"/><circle cy="1" r="8" fill="#e2b84a"/><text y="5" text-anchor="middle" font-size="10" font-weight="900" fill="#6b4812">¥</text>`);
+  if(ev==="技术突破"&&t>=0)s+=icon(t,`<path d="M0-10a7 7 0 0 1 4.5 12.4V6h-9V2.4A7 7 0 0 1 0-10z" fill="#ffe08a" stroke="#8a6420" stroke-width="1.4"/><rect x="-4" y="7" width="8" height="3" rx="1" fill="#8a8a8a"/>`);
+  if(ev==="并购传闻"&&t>=0)s+=icon(t,`<text y="7" text-anchor="middle" font-size="20" font-weight="900" fill="#c8604c">?!</text>`);
+  if(ev==="税务稽查"&&t>=0)s+=icon(t,`<circle cx="-2" cy="-2" r="6" fill="none" stroke="#3b3029" stroke-width="2.6"/><path d="M2.5 2.5l6 6" stroke="#3b3029" stroke-width="3" stroke-linecap="round"/>`);
+  if(ev==="最低工资上调"){const[a,b]=Pt(5,5,120);s+=`<g transform="translate(${a} ${b})"><circle r="17" fill="#fbf5ea" stroke="#3b3029" stroke-width="2.5"/><path d="M-6 6h12M0 6v-12M-5-1l5-6 5 6" fill="none" stroke="#c8604c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>`}
+  if(ev==="设备老化")for(let i=0;i<N;i++){if(!G.C[i].alive)continue;const[a,b]=mid(i);s+=`<g transform="translate(${a+20} ${b-30})"><circle r="11" fill="#fbf5ea" stroke="#3b3029" stroke-width="2"/><path d="M5 -3a4 4 0 0 1-5.3 3.8L-4 5a1.3 1.3 0 0 1-1.8-1.8l4.2-4.2A4 4 0 0 1 2.2-6l-2 2 .4 1.7 1.7.4z" fill="#8a7b6c"/></g>`}
+  return s}
+function ring(i,r,sw){ // 股权环：从顶部顺时针，你=你的颜色，已知股东=各自颜色，流通=白，未知=灰；底部刻度=50%
+  const c=G.C[i],segs=[];
+  if(visible(i)){for(let h=0;h<N;h++)if(G.hold[h][i])segs.push([G.hold[h][i],COL[h]])}
+  else{if(G.hold[P][i])segs.push([G.hold[P][i],COL[P]]);segs.push([SH-G.hold[P][i]-G.pool[i],"#8c7e72"])}
+  if(G.pool[i])segs.push([G.pool[i],"#ffffff"]);
+  const C=2*Math.PI*r;let off=0,s=`<circle r="${r}" fill="none" stroke="#2a2420" stroke-width="${sw+3.5}"/>`;
+  for(const[v,col]of segs){if(v<=0)continue;const L=v/SH*C;s+=`<circle r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${L.toFixed(2)} ${(C-L).toFixed(2)}" stroke-dashoffset="${(-off+C/4).toFixed(2)}"/>`;off+=L}
+  s+=`<line x1="0" y1="${r-sw/2-2}" x2="0" y2="${r+sw/2+2}" stroke="#f3ead8" stroke-width="2.5"/>`;return s}
+function ambient(){let s="";
+  // 云影：大块柔和的影子从岛上慢慢飘过
+  [[0,-200,90,.10,0],[1,120,140,.08,-40],[2,-420,110,.09,-80]].forEach(([k,dy,dur,op,beg])=>{s+=`<g opacity="${op}"><ellipse cx="0" cy="0" rx="270" ry="120" fill="url(#cloudG)"/><ellipse cx="160" cy="30" rx="190" ry="100" fill="url(#cloudG)"/><animateTransform attributeName="transform" type="translate" values="-300 ${400+dy};1900 ${-150+dy}" dur="${dur}s" begin="${beg}s" repeatCount="indefinite"/></g>`});
+  // 海鸟
+  for(let k=0;k<3;k++){const y=120+k*90,dur=26+k*7;s+=`<g><path d="M-9 0q4.5-6 9 0q4.5-6 9 0" fill="none" stroke="#fbf5ea" stroke-width="2.4" stroke-linecap="round"><animate attributeName="d" values="M-9 0q4.5-6 9 0q4.5-6 9 0;M-9 -3q4.5 4 9 3q4.5-1 9-3;M-9 0q4.5-6 9 0q4.5-6 9 0" dur="${.7+k*.15}s" repeatCount="indefinite"/></path><animateTransform attributeName="transform" type="translate" values="1800 ${y};-200 ${y+180}" dur="${dur}s" begin="-${k*9}s" repeatCount="indefinite"/></g>`}
+  $("Lc").innerHTML=s}
+function pinsWorld(){
+  let s="";const top=rank()[0];
+  for(let i=0;i<N;i++){const c=G.C[i],[x,y,z]=SITE[i].pin,[px,py]=Pt(x,y,z),col=COL[i],sel=i===selected;
+    s+=`<g class="bld" data-i="${i}" transform="translate(${px} ${(py-50*PS).toFixed(1)}) scale(${PS})" font-family="Noto Sans SC">`;
+    // 奖章立牌：奶油色金属边框 + 厚度 + 立杆，像插在楼顶的真实物件
+    s+=`<ellipse cy="50" rx="12" ry="3.6" fill="#1a1020" opacity=".25"/><rect x="-1.8" y="26" width="3.6" height="24" rx="1.4" fill="#4e443d"/><rect x="-1.8" y="26" width="1.5" height="24" rx=".8" fill="#8f8275"/>`;
+    if(sel)s+=`<circle r="36" fill="none" stroke="#ffe6a8" stroke-width="3" opacity=".9"/><circle r="36" fill="none" stroke="#ffe6a8" stroke-width="9" opacity=".18"/>`;
+    s+=`<circle cy="3.5" r="29.5" fill="#7d6a52"/><circle r="29.5" fill="url(#medF)"/><circle r="29.5" fill="none" stroke="#fffaf0" stroke-width="1" opacity=".6"/>`;
+    s+=c.alive?ring(i,21.5,7):`<circle r="21.5" fill="none" stroke="#3a3430" stroke-width="10"/>`;
+    s+=`<circle r="14.5" fill="${c.alive?col:"#a8a29a"}"/><circle r="14.5" fill="url(#medG)"/>${emb(i,.95)}<path d="M-22-13A25 25 0 0 1 3-25" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>`;
+    if(c.alive){
+      const H=G.hist[i],b=H[H.length-2]||H[0],ch=c.px/b-1;
+      if(Math.abs(ch)>.004){const upw=ch>0;s+=`<g transform="translate(25 -20)"><circle cy="2" r="11" fill="#7d6a52"/><circle r="11" fill="${upw?"#c8604c":"#4f9474"}" stroke="#fbf1dc" stroke-width="2.2"/><path d="${upw?"M0-5L5 2H-5Z":"M0 5L5-2H-5Z"}" fill="#fff"/></g>`}
+      if(i===top)s+=`<g transform="translate(0 -37)"><path d="M-12 6L-14-6-6 0 0-9 6 0 14-6 12 6Z" fill="#7d5a20"/><path d="M-12 4L-14-8-6-2 0-11 6-2 14-8 12 4Z" fill="#f0c55e" stroke="#fbf1dc" stroke-width="1.6" stroke-linejoin="round"/><circle cy="-11" r="2" fill="#fff6d8"/></g>`;
+      if(i!==P&&c.ctrl!==P&&G.hold[P][i]+G.pool[i]>50&&unlocked())s+=`<g transform="translate(-26 -20)"><circle cy="2" r="11" fill="#7d6a52"/><circle r="11" fill="#e8bd5c" stroke="#fbf1dc" stroke-width="2.2"/><path d="M0-6.5l1.9 4 4.4.5-3.3 3 .9 4.3L0 3.1-3.9 5.3l.9-4.3-3.3-3 4.4-.5z" fill="#3b3029"/></g>`;
+      // 情绪：赚钱=金币，缺钱=汗滴
+      const mood=c.cash<250?"sweat":(c.lastProfit||0)>0?"coin":"";
+      if(mood){s+=`<g transform="translate(-30 14)"><circle cy="2" r="10" fill="#7d6a52"/><circle r="10" fill="#fbf1dc"/>${mood==="coin"?'<circle r="5.5" fill="#e2b84a" stroke="#8a6420" stroke-width="1.5"/>':'<path d="M0-6C3-1.5 4.5 1 4.5 2.8a4.5 4.5 0 0 1-9 0C-4.5 1-3-1.5 0-6Z" fill="#7fb6dc" stroke="#3b6a8a" stroke-width="1.3"/>'}</g>`}
+    }else s+=`<g transform="translate(0 0) rotate(-12)"><rect x="-26" y="-9" width="52" height="18" rx="3" fill="#fbf5ea" stroke="#b4553e" stroke-width="2.5"/><text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#b4553e">破产</text></g>`;
+    s+=`</g>`}
+  {const[x,y]=SITE[selected].b,w=MAIN[selected][2]+.8,d=MAIN[selected][3]+.8,[cx,cy]=Pt(x+w/2-.2,y+d/2-.2,6.5),rx=(w+d)/2*TW/2*1.05;s=`<g pointer-events="none"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx/2}" fill="none" stroke="#ffe6a8" stroke-width="4" opacity=".0"><animate attributeName="opacity" values=".0;.85;.0" dur="1.8s" repeatCount="indefinite"/><animate attributeName="rx" values="${rx*.9};${rx*1.08}" dur="1.8s" repeatCount="indefinite"/><animate attributeName="ry" values="${rx*.45};${rx*.54}" dur="1.8s" repeatCount="indefinite"/></ellipse></g>`+s}
+  $("L2").innerHTML=s;
+  const r=rank();document.querySelectorAll(".rankFlag").forEach(f=>f.setAttribute("fill",COL[r[+f.dataset.k]]));
+}
+function baseDefs(){return`<linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop id="sk1" offset="0" stop-color="${PAL.sky1}"/><stop id="sk2" offset="1" stop-color="${PAL.sky2}"/></linearGradient>
+  <linearGradient id="seaG" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#3a9ea6"/><stop offset=".55" stop-color="#2b8796"/><stop offset="1" stop-color="#1d6a80"/></linearGradient>
+  <radialGradient id="vig" cx="50%" cy="50%" r="72%"><stop offset=".6" stop-color="#2a1006" stop-opacity="0"/><stop offset="1" stop-color="#2a1006" stop-opacity=".45"/></radialGradient>
+  <linearGradient id="wallL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e0" stop-opacity=".16"/><stop offset=".5" stop-color="#fff6e0" stop-opacity="0"/><stop offset="1" stop-color="#2a1a30" stop-opacity=".2"/></linearGradient>
+  <linearGradient id="wallR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9a8" stop-opacity=".1"/><stop offset=".55" stop-color="#2a1a30" stop-opacity="0"/><stop offset="1" stop-color="#2a1a30" stop-opacity=".26"/></linearGradient>
+  <linearGradient id="uwL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9bf8a" stop-opacity=".75"/><stop offset=".35" stop-color="#6fb5a8" stop-opacity=".45"/><stop offset="1" stop-color="#2a8a96" stop-opacity="0"/></linearGradient>
+  <linearGradient id="uwR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b89a6a" stop-opacity=".75"/><stop offset=".35" stop-color="#4f9a96" stop-opacity=".45"/><stop offset="1" stop-color="#1f6f86" stop-opacity="0"/></linearGradient>
+  <radialGradient id="leafG" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#78b85e"/><stop offset="1" stop-color="#3f8442"/></radialGradient>
+  <radialGradient id="leafL" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#a6d77c"/><stop offset="1" stop-color="#5fa452"/></radialGradient>
+  <radialGradient id="leafD" cx=".3" cy=".25" r=".85"><stop offset="0" stop-color="#4f9a4a"/><stop offset="1" stop-color="#2c6534"/></radialGradient>
+  <radialGradient id="medF" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#eadcc0"/><stop offset="1" stop-color="#c9b28a"/></radialGradient>
+  <radialGradient id="medG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>
+  <linearGradient id="topSh" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fffaf0" stop-opacity=".18"/><stop offset=".6" stop-color="#fffaf0" stop-opacity="0"/><stop offset="1" stop-color="#3a2440" stop-opacity=".08"/></linearGradient>
+  <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+  <linearGradient id="aoG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#40284a" stop-opacity=".35"/><stop offset="1" stop-color="#40284a" stop-opacity="0"/></linearGradient>
+  <filter id="aoF" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  <filter id="lapF" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4"/></filter>
+  <filter id="foamF" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.2"/></filter>
+  <filter id="shoal" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+  <radialGradient id="cloudG"><stop offset="0" stop-color="#2a1a30"/><stop offset=".55" stop-color="#2a1a30" stop-opacity=".7"/><stop offset="1" stop-color="#2a1a30" stop-opacity="0"/></radialGradient>
+  <filter id="cloudF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`}
+// 时间光照：开局清晨，后期黄昏，最后入夜——看天色就知道还剩多少时间
+const DAY=[[0,"#cfe9ff","#ffe8c8","#ffffff",0],[.45,"#ffd9a0","#f6b27a","#ffe2b8",.12],[.75,"#f7a87a","#c8607a","#ff9a6a",.22],[1,"#3a3a78","#6a3a7a","#4a4aa6",.52]];
+function daylight(){const t=Math.min(1,(G.cycle-1)/(K.MaxCycles-1));let a=DAY[0],b=DAY[1];for(let k=0;k<DAY.length-1;k++)if(t>=DAY[k][0]&&t<=DAY[k+1][0]){a=DAY[k];b=DAY[k+1]}
+  const u=(t-a[0])/((b[0]-a[0])||1);const s1=$("sk1"),s2=$("sk2");if(s1){s1.setAttribute("stop-color",mix(a[1],b[1],u));s2.setAttribute("stop-color",mix(a[2],b[2],u))}
+  const night=t>.7;document.querySelectorAll(".wn").forEach((w,k)=>{if(w.getAttribute("fill")==="#4a4a52")return;w.setAttribute("fill",night&&k%3!==1?"#ffd98a":"#86a3b8")});
+  document.querySelectorAll(".lampGlow").forEach(g=>g.setAttribute("opacity",Math.max(0,(t-.55)*2.2).toFixed(2)));
+  const tr=$("tintR");tr.setAttribute("fill",mix(a[3],b[3],u));tr.setAttribute("opacity",(a[4]+(b[4]-a[4])*u).toFixed(3))}
+// 镜头：竖屏放大海岛，宽屏给右侧股市留位置
+let VB=[0,0,1600,1000],PS=1;
+let menuK=1;
+function fitView(){const W=innerWidth,H=innerHeight;let vw,vh,cx,cy;
+  if(W/H<.9){vw=880;vh=vw*H/W;cx=800;cy=450}else{vh=W<1100?860:960;vw=vh*W/H;cx=W>=1100?800-53*vw/W:800;cy=W<1100?420:420}
+  // 主菜单时镜头拉近并把岛推到右边（竖屏推到上方），开局后平滑回到游戏视角
+  const m=menuK*menuK*(3-2*menuK);if(W/H<.9){cy+=vh*.13*m;cx+=0}else{const z=1-.1*m;vw*=z;vh*=z;cx-=vw*.15*m;cy+=vh*.01*m}
+  PS=W/H<.9?1.45:1;VB=[cx-vw/2,cy-vh/2,vw,vh];for(const id of["wBack","wSea","wIsle","world","wTop"])$(id).setAttribute("viewBox",VB.join(" "));
+  for(const id of["skyR","vigR","tintR"]){const r=$(id);r.setAttribute("x",VB[0]);r.setAttribute("y",VB[1]);r.setAttribute("width",VB[2]);r.setAttribute("height",VB[3])}}
+addEventListener("resize",()=>{fitView();pinsWorld()});
+function toScreen(x,y,z){const p=Pt(x,y,z),sv=$("world"),pt=sv.createSVGPoint();pt.x=p[0];pt.y=p[1];const q=pt.matrixTransform(sv.getScreenCTM());return[q.x,q.y]}
+const fx={
+  pop(i,text,cls=""){const[x,y,z]=SITE[i].pin,[sx,sy]=toScreen(x,y,z+50*PS+40),d=document.createElement("div");d.className="pop "+cls;d.style.left=sx+"px";d.style.top=sy+"px";d.textContent=text;$("fx").appendChild(d);setTimeout(()=>d.remove(),1800)},
+  acq(i){setTimeout(()=>{fx.pop(i,"收购成功！");sfx.win();fx.confetti(i)},50)},
+  confetti(i){const[x,y,z]=SITE[i].pin,[sx,sy]=toScreen(x,y,z+50*PS);const cols=["#d8695a","#e2a04f","#d9bf58","#62ab83","#5c9bcb","#9a82c4","#fbf5ea"];
+    for(let k=0;k<40;k++){const d=document.createElement("div"),a=Math.random()*Math.PI*2,v=80+Math.random()*160,dx=Math.cos(a)*v,dy=Math.sin(a)*v-120;
+      d.style.cssText=`position:absolute;left:${sx}px;top:${sy}px;width:8px;height:12px;background:${cols[k%7]};border-radius:2px;transition:transform 1.4s cubic-bezier(.2,.7,.3,1),opacity .4s 1.1s`;$("fx").appendChild(d);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.transform=`translate(${dx}px,${dy+220}px) rotate(${Math.random()*720}deg)`;d.style.opacity="0"}));setTimeout(()=>d.remove(),1700)}},
+  coins(n){const ex=toScreen(5,5,92),to=$("cash").getBoundingClientRect();for(let k=0;k<n;k++){const d=document.createElement("div");d.style.cssText=`position:absolute;left:${ex[0]}px;top:${ex[1]}px;width:22px;height:22px;border-radius:50%;background:#e2b84a;border:2px solid #8a6420;box-shadow:0 2px 0 #6b4812;transition:left .9s cubic-bezier(.5,-.3,.7,1),top .9s cubic-bezier(.3,0,.9,.6),opacity .2s .85s;transition-delay:${k*70}ms`;$("fx").appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.left=(to.left+to.width/2)+"px";d.style.top=(to.top+to.height/2)+"px";d.style.opacity="0"}));setTimeout(()=>d.remove(),1400+k*70)}},
+  shake(){const w=$("world");w.classList.remove("shake");void w.getBoundingClientRect();w.classList.add("shake")}
+};
+
+// ================= 声音 =================
+let muted=false,ac=null;
+function tone(f,d,type="square",v=.05,delay=0,slide=0){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const sfx={click:()=>tone(620,.05,"triangle",.08),coin:()=>{tone(988,.08,"square",.045);tone(1319,.18,"square",.045,.07)},lose:()=>{tone(330,.12,"triangle",.07);tone(247,.2,"triangle",.07,.1)},
+  buy:()=>{tone(660,.06,"triangle",.09);tone(880,.1,"triangle",.09,.05)},sell:()=>{tone(523,.06,"triangle",.09);tone(392,.1,"triangle",.09,.05)},
+  alarm:()=>{for(let k=0;k<2;k++){tone(880,.12,"square",.04,k*.24);tone(660,.12,"square",.04,k*.24+.12)}},boom:()=>{tone(140,.5,"sawtooth",.07,0,50)},
+  win:()=>[523,659,784,1047].forEach((f,k)=>tone(f,.18,"square",.05,k*.1)),tick:()=>tone(1500,.02,"square",.02)};
+
+// ================= 界面 =================
+const CYCLE=30;let timer=0,speed=1,paused=true,started=false,selected=0,panel=null,qty=1,aiAt=[],aiDone=[],shownEv=0,last=performance.now(),cardCb=null,dirty=true,shownCash=0,newsSeen=0,badge=0;
+const f0=v=>Math.round(v*F).toLocaleString("zh-CN"),sg=v=>(v>=0?"+":"")+f0(v),esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const wide=()=>matchMedia("(min-width:1100px)").matches;
+function schedAi(){for(let i=0;i<N;i++){aiAt[i]=(.15+rnd()*.7)*CYCLE;aiDone[i]=false}}
+function hud(dt){const me=G.C[P];shownCash+=(me.cash-shownCash)*Math.min(1,dt*6);if(Math.abs(me.cash-shownCash)<.5)shownCash=me.cash;
+  $("cash").textContent=f0(shownCash);$("cash").style.color=me.cash<0?"#d33a2c":"";
+  const r=rank();if(hud.t===undefined||performance.now()-hud.t>500){hud.t=performance.now();$("meRing").innerHTML=(me.alive?`<circle r="28" fill="#232c30"/>`+ring(P,23,7):"")+`<circle r="15.5" fill="${COL[P]}" stroke="#3b3029" stroke-width="2"/>${emb(P,1)}`}$("emp").textContent=me.emp;$("eq").textContent=Math.round(me.equip*100)+"%";$("eq").style.color=me.equip<.6?"#d33a2c":"";$("rk").textContent="#"+(r.indexOf(P)+1);
+  $("pie").setAttribute("stroke-dashoffset",119.4*(1-timer/CYCLE));$("secs").textContent=Math.ceil(CYCLE-timer);
+  $("cyc").textContent="第 "+Math.min(G.cycle,K.MaxCycles)+" / "+K.MaxCycles+" 周期";
+  const ce=K.EventEvery-(G.cycle%K.EventEvery),secs=(ce-1)*CYCLE+(CYCLE-timer);$("evleft").textContent=(paused&&started?"已暂停 · ":"")+"下次事件 "+Math.floor(secs/60)+":"+String(Math.floor(secs%60)).padStart(2,"0");
+  for(const b of $("spd").querySelectorAll("[data-s]")){const s=+b.dataset.s;b.classList.toggle("on",s===0?paused:!paused&&speed===s)}}
+$("spd").onclick=e=>{const b=e.target.closest("button");if(!b)return;sfx.click();if(b.id==="mute"){muted=!muted;b.querySelector("use").setAttribute("href",muted?"#ic-mute":"#ic-snd");return}if(!started||G.over)return;const s=+b.dataset.s;if(s===0)paused=!paused;else{speed=s;paused=false}};
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&started&&!G.over&&!$("ov").classList.contains("on")){e.preventDefault();paused=!paused}});
+
+const TITLES={ops:"经营",stock:"股市",shop:"商城",log:"战报"};
+function openPanel(p){panel=p;$("sheet").classList.add("open");$("shT").innerHTML=($("dock").querySelector(`[data-p=${p}] .li`)||{outerHTML:""}).outerHTML+TITLES[p];$("shT").style.setProperty("--tab",{ops:COL[selected],stock:"#5c9bcb",shop:"#d39a4c",log:"#9a82c4"}[p]);for(const b of $("dock").children)b.classList.toggle("on",b.dataset.p===p);if(p==="stock"){badge=0}renderPanel()}
+function closePanel(){panel=null;$("sheet").classList.remove("open");for(const b of $("dock").children)b.classList.remove("on")}
+$("dock").onclick=e=>{const b=e.target.closest("button");if(!b)return;sfx.click();const p=b.dataset.p;if(p==="ops"||p==="shop"){if(panel===p&&selected===P){closePanel();return}selected=P;openPanel(p);pinsWorld();return}panel===p?closePanel():openPanel(p)};
+$("shX").onclick=()=>{sfx.click();closePanel()};
+$("world").addEventListener("click",e=>{const g=e.target.closest(".bld");if(!g){if(!wide())closePanel();return}sfx.click();selected=+g.dataset.i;openPanel("ops");pinsWorld()});
+function qtyHtml(){return[1,5,10].map(q=>`<button data-q="${q}" class="${q===qty?"on":""}">×${q}</button>`).join("")}
+document.addEventListener("click",e=>{const b=e.target.closest(".qty button");if(!b)return;qty=+b.dataset.q;sfx.click();$("qty").innerHTML=panel==="stock"?qtyHtml():"";$("qty2").innerHTML=qtyHtml()});
+
+function stocksHtml(){
+  if(!unlocked())return`<p class="note" style="text-align:center;padding:30px 0">股市在第一次结算后开放</p>`;
+  const me=G.C[P];let h=`<div class="lgd"><span><i style="background:${COL[P]}"></i>你的</span><span><i style="background:#fff"></i>可买</span><span><i style="background:#8c7e72"></i>别人</span><span><i class="tk"></i>过半线</span></div>`;
+  for(let i=0;i<N;i++){const c=G.C[i],H=G.hist[i],b=H.length>=2?H[H.length-2]:H[0],ch=b>0?(c.px/b-1)*100:0,mine=G.hold[P][i];
+    let bar="",own;
+    if(!c.alive)own="已破产";else if(visible(i)){for(let k=0;k<N;k++)if(G.hold[k][i])bar+=`<i style="width:${G.hold[k][i]}%;background:${COL[k]}"></i>`;if(G.pool[i])bar+=`<i style="width:${G.pool[i]}%;background:#fff"></i>`;own=""}
+    else{bar=`<i style="width:${mine}%;background:${COL[P]}"></i><i style="width:${G.pool[i]}%;background:#fff"></i>`;own="其余股东未知"}
+    const tag=i===P?"你":c.ctrl===P?"已收购":c.alive&&mine+G.pool[i]>50?"可收购":"";
+    const cb=c.alive&&me.alive&&G.pool[i]>0,cs=c.alive&&me.alive&&mine>0;
+    h+=`<div class="srow${c.alive?"":" dead"}"><svg viewBox="-30 -30 60 60" width="46" height="46">${c.alive?`<circle r="28" fill="#232c30"/>`+ring(i,23,7):""}<circle r="15.5" fill="${c.alive?COL[i]:"#a8a29a"}" stroke="#3b3029" stroke-width="2"/>${emb(i,1)}</svg><div>
+      <div class="nm">${embTag(i,16)}公司 ${LET[i]}${tag?`<span class="tag">${tag}</span>`:""}</div>
+      <div class="pr"><b>${c.alive?f0(c.px):"—"}</b><span class="chip" style="background:${ch>=0?"#c8604c":"#4f9474"}">${ch>=0?"▲":"▼"}${Math.abs(ch).toFixed(1)}%</span></div>
+      <div class="mt"><span style="color:#ef5a4c">■</span> ${i===P?"自持":"你"} <b>${mine}</b> · <span style="color:#bbb">□</span> 流通 <b>${G.pool[i]}</b>${own?" · ?":""}</div></div>
+      <div class="ac"><button class="tb red" data-a="b" data-t="${i}" ${cb?"":"disabled"} aria-label="买入"><svg class="bi" style="width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><use href="#ic-cart"/></svg>买</button><button class="tb green" data-a="s" data-t="${i}" ${cs?"":"disabled"} aria-label="卖出"><svg class="bi" style="width:18px;height:18px"><use href="#ic-coin"/></svg>卖</button></div></div>`}
+  return h;
+}
+function onStock(e){const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const t=+b.dataset.t,r=b.dataset.a==="b"?buy(P,t,qty):sell(P,t,qty);
+  if(r.startsWith("买入")){sfx.buy();fx.pop(t,"+"+r.split(" ")[2]+" 股","blue")}else if(r.startsWith("卖出")){sfx.sell();fx.pop(P,"+"+r.split("收入 ")[1])}else sfx.lose();
+  toast(r);if(G.over)setTimeout(end,600);dirty=true}
+$("stocksSide").onclick=onStock;
+
+const cmd=()=>{const c=G.C[selected];if(!c.alive)return null;return selected===P||c.ctrl===P?c:null};
+const status=c=>!c.alive?"破产":c.cash<0?"危险":c.cash<250?"紧张":"健康";
+function setP(el){el.style.setProperty("--p",((+el.value-+el.min)/((+el.max-+el.min)||1)*100)+"%")}
+function opsHtml(){
+  const ids=G.C.filter(c=>c.alive&&(c.id===P||c.ctrl===P)).map(c=>c.id),c=G.C[selected],k=cmd(),u=G.C[up(selected)],d=G.C[down(selected)];
+  let h=ids.length>1?`<div class="chips">${ids.map(i=>`<button data-c="${i}" style="${i===selected?"background:"+COL[i]+";color:#fff":""}">公司 ${LET[i]}</button>`).join("")}</div>`:"";
+  h+=`<div class="hero"><svg viewBox="-30 -30 60 60" width="56" height="56">${c.alive?`<circle r="28" fill="#232c30"/>`+ring(selected,23,7):""}<circle r="15.5" fill="${c.alive?COL[selected]:"#a8a29a"}" stroke="#3b3029" stroke-width="2"/>${emb(selected,1)}</svg><div><h3 class="disp">公司 ${LET[selected]}</h3><small>${selected===P?"你的公司":c.ctrl===P?"已被你收购":c.alive?"对手 · 财务"+status(c):"已破产"}</small></div></div>`;
+  if(!c.alive)return h+`<p class="note">第 ${c.death} 周期破产，员工失业，股票作废。</p>`;
+  if(!k)return h+`<div class="stat"><div><b>${f0(c.px)}</b><span><svg><use href="#ic-chart"/></svg>股价</span></div><div><b>${c.emp}</b><span><svg><use href="#ic-ppl"/></svg>员工</span></div><div><b>${c.lastProd}</b><span><svg><use href="#ic-truck"/></svg>产出</span></div></div>
+    <p class="note">给下家报价 <b>${f0(c.price)}</b>。你持有 <b>${G.hold[P][selected]}</b> 股，流通池里有 <b>${G.pool[selected]}</b> 股。买到 <b>51</b> 股就能收购它。</p>
+    ${selected===1?'<p class="note">B 是你的下家：你的报价低于商城价时它就买你的货。</p>':selected===5?'<p class="note">F 是你的上家：它报价比商城低时，你自动向它进货。</p>':""}
+    <button class="tb gold" style="width:100%;margin-top:8px" id="goStock">去股市</button>`;
+  const cp=cap(k);if(k.plan>cp)k.plan=cp;const unit=u.alive&&u.price<mkt()?u.price:mkt();
+  h+=`<div class="stat" style="grid-template-columns:repeat(5,minmax(0,1fr))"><div><b style="color:var(--gold)">${f0(k.cash)}</b><span><svg><use href="#ic-coin"/></svg></span></div><div><b>${k.emp}</b><span><svg><use href="#ic-ppl"/></svg></span></div><div><b>${f0(k.px)}</b><span><svg><use href="#ic-chart"/></svg></span></div><div><b style="${k.equip<.6?"color:#d33a2c":""}">${Math.round(k.equip*100)}%</b><span><svg><use href="#ic-wrench"/></svg></span></div><div><b>${k.goods}</b><span><svg><use href="#ic-box"/></svg></span></div></div>
+  <div class="dial"><div class="r"><span class="ih"><svg><use href="#ic-box"/></svg>加工量</span><b id="pV">${k.plan}<small style="font-size:14px;color:var(--dim)"> / ${cp}</small></b></div><div class="sl"><button class="stp" data-t="plan" data-d="-1" aria-label="加工量减 1">−</button><input type="range" id="plan" min="0" max="${Math.max(1,cp)}" step="1" value="${k.plan}"><button class="stp" data-t="plan" data-d="1" aria-label="加工量加 1">+</button></div><div class="t" id="est">预计进货 ${f0(k.plan*unit)} · 工资 ${f0(k.emp*G.wage)}（${k.emp} 人）</div></div>
+  <div class="dial"><div class="r"><span class="ih"><svg><use href="#ic-tag"/></svg>报价 → ${d.alive?LET[d.id]:"—"}</span><b id="rV">${f0(k.price)}</b></div><div class="sl"><button class="stp" data-t="price" data-d="-1" aria-label="报价减 1">−</button><input type="range" id="price" min="${Math.round(K.MarketPrice*.5*F)}" max="${Math.round(K.MarketPrice*1.2*F)}" step="1" value="${Math.round(k.price*F)}"><button class="stp" data-t="price" data-d="1" aria-label="报价加 1">+</button></div><div class="t${k.price<mkt()?"":" bad"}" id="rH">${k.price<mkt()?"低于商城价 "+f0(mkt())+"，下家会买你的货":"不低于商城价 "+f0(mkt())+"，下家会去商城买"}</div></div>
+  <p class="note" style="margin:0 0 10px">上家 ${LET[u.id]}：${u.alive?"报价 "+f0(u.price)+(u.price<mkt()?"，自动向它进货":"，不如商城"):"已破产，只能去商城"} · 下家 ${LET[d.id]}：${d.alive?"上周期加工 "+d.lastPlan+" 件":"已破产，没人买你的货"}</p>
+  <div class="duo"><button class="tb" id="hire" aria-label="招聘 10 人"><svg class="bi"><use href="#ic-add"/></svg>10 <small>¥${f0(10*K.Hire)}</small></button><button class="tb red" id="fire" aria-label="裁员 10 人"><svg class="bi"><use href="#ic-rem"/></svg>10 <small>股价▼</small></button></div>`;
+  if(k.id!==P)h+=`<p class="note" style="margin-top:10px">${k.manual?"你在亲自经营它。":"它目前由原管理层自动经营；你一动滑块就改为亲自经营。"}它的现金仍归它自己，但分红照股份分给你。</p>`;
+  else if(G.rep){const r=G.rep;h+=`<div class="rcpt"><h4>第 ${G.cycle-1} 周期结算</h4><div><span>卖给下家 ×${r.sold}</span><span class="p">+${f0(r.rev)}</span></div><div><span>进货 上家×${r.fUp} 商城×${r.fMk}</span><span class="m">-${f0(r.cUp+r.cMk)}</span></div><div><span>工资 · 仓储${r.int?" · 利息":""}</span><span class="m">-${f0(r.wages+r.stor+r.int)}</span></div><div><span>系统分红</span><span class="p">+${f0(r.div)}</span></div>${r.waste?`<div><span>库存溢出报废 ×${r.waste}</span><span>!</span></div>`:""}<div class="tot"><span>合计</span><span class="${r.after>=r.before?"p":"m"}">${sg(r.after-r.before)}</span></div></div>`}
+  return h;
+}
+function bindOps(){
+  const k=cmd();document.querySelectorAll("#shB [data-c]").forEach(b=>b.onclick=()=>{sfx.click();selected=+b.dataset.c;renderPanel();pinsWorld()});
+  const gs=$("goStock");if(gs)gs.onclick=()=>{sfx.click();openPanel("stock")};
+  if(!k)return;const cp=cap(k),u=G.C[up(k.id)],unit=u.alive&&u.price<mkt()?u.price:mkt(),pl=$("plan"),pr=$("price");setP(pl);setP(pr);
+  pl.oninput=()=>{k.plan=+pl.value;k.manual=true;setP(pl);$("pV").innerHTML=k.plan+`<small style="font-size:14px;color:var(--dim)"> / ${cp}</small>`;$("est").textContent="预计进货 "+f0(k.plan*unit)+" · 工资 "+f0(k.emp*G.wage)+"（"+k.emp+" 人）";sfx.tick()};
+  pr.oninput=()=>{k.price=+pr.value/F;k.manual=true;setP(pr);$("rV").textContent=f0(k.price);const ok=k.price<mkt();$("rH").className="t"+(ok?"":" bad");$("rH").textContent=ok?"低于商城价 "+f0(mkt())+"，下家会买你的货":"不低于商城价 "+f0(mkt())+"，下家会去商城买";sfx.tick()};
+  // −/+ 步进：点一下 1 格，按住连续
+  document.querySelectorAll("#shB .stp").forEach(b=>{let tm=null,iv=null;const el=$(b.dataset.t),step=()=>{const v=Math.max(+el.min,Math.min(+el.max,+el.value+ +b.dataset.d));if(v!==+el.value){el.value=v;el.dispatchEvent(new Event("input"))}};
+    const stop=()=>{clearTimeout(tm);clearInterval(iv);tm=iv=null;dirty=true};b.onpointerdown=e=>{e.preventDefault();step();tm=setTimeout(()=>{iv=setInterval(step,70)},350)};b.onpointerup=b.onpointerleave=b.onpointercancel=stop;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();step();dirty=true}}});
+  pl.onchange=pr.onchange=()=>{dirty=true};
+  $("hire").onclick=()=>{const r=hire(k.id,10);if(r.includes("招聘")){sfx.buy();crowd(k.id,false);setTimeout(animWorld,4600)}else sfx.lose();toast(r);renderPanel()};
+  $("fire").onclick=()=>{const r=fire(k.id,10);sfx.lose();if(r.includes("裁员")){fx.pop(k.id,"股价 ▼","bad");crowd(k.id,true);animWorld()}toast(r);renderPanel()};
+}
+function shopHtml(){const k=cmd()||G.C[P];if(!k.alive)return'<p class="note">你已出局。</p>';const rc=repairCost(k.id);
+  let h=`<p class="note" style="margin-top:0">为 <b>公司 ${LET[k.id]}</b> 购买 · 现金 <b>${f0(k.cash)}</b></p>
+  <div class="item"><div><b>设备维修</b><small>当前 ${Math.round(k.equip*100)}%，设备越旧产能越低</small></div><button class="tb orange" data-s="r" ${rc>0&&k.cash>=rc?"":"disabled"}>${rc>0?"¥"+f0(rc):"完好"}</button></div>
+  <div class="item"><div><b>设备升级</b><small>产能永久 +15%</small></div><button class="tb orange" data-s="u" ${k.cash>=K.Upgrade?"":"disabled"}>¥${f0(K.Upgrade)}</button></div>
+  <div class="item" style="grid-template-columns:1fr"><div><b>股东情报 · ¥${f0(K.Intel)}</b><small>看清一家公司谁持有多少股，本周期有效</small></div></div><div class="intel">`;
+  for(let i=1;i<N;i++){const t=G.C[i];h+=`<button class="tb" style="background:${COL[i]}" data-s="i" data-t="${i}" ${t.alive&&!G.intel[i]&&t.ctrl!==P&&G.C[P].cash>=K.Intel?"":"disabled"}>公司 ${LET[i]}${G.intel[i]?" ✓":""}</button>`}
+  return h+`</div><p class="note">原料自动采购：上家报价低于商城价就向上家买，不够时在商城补足。</p>`}
+function onShop(e){const b=e.target.closest("[data-s]");if(!b||b.disabled)return;const k=cmd()||G.C[P],s=b.dataset.s,r=s==="r"?repair(k.id):s==="u"?upgrade(k.id):intel(+b.dataset.t);sfx.coin();toast(r);if(s==="i")openPanel("stock");else renderPanel()}
+function logHtml(){const r=rank();return`<div class="rank">${r.map((i,k)=>`<div>${embTag(i,24)}第 ${k+1} 名 · 公司 ${LET[i]}${i===P?"（你）":""}<b>${G.C[i].alive?f0(worth(i)):"破产"}</b></div>`).join("")}</div>
+  <h4 style="margin:14px 0 4px">战报</h4><div class="lg">${G.news.slice(-60).reverse().map(n=>`<p class="k-${n.k}"><span class="c">${n.c}</span>${esc(n.t)}</p>`).join("")}</div>`}
+function renderPanel(){
+  if(wide()){$("qty2").innerHTML=qtyHtml();const a=document.activeElement;$("stocksSide").innerHTML=stocksHtml()}
+  if(!panel)return;const a=document.activeElement;if(a&&(a.type==="range"||a.classList.contains("stp"))&&$("shB").contains(a))return;
+  $("qty").innerHTML=panel==="stock"?qtyHtml():"";
+  const B=$("shB");B.onclick=null;
+  if(panel==="ops"){B.innerHTML=opsHtml();bindOps()}
+  else if(panel==="stock"){B.innerHTML=stocksHtml();B.onclick=onStock}
+  else if(panel==="shop"){B.innerHTML=shopHtml();B.onclick=onShop}
+  else{B.innerHTML=logHtml()}
+}
+// 快讯
+let tick=[],tx=0,tw=0;
+function rebuildTick(){const it=tick.slice(0,8),h=it.map(n=>`<span class="k-${n.k}">${esc(n.t)}</span>`).join("");$("run").innerHTML=h+h;tw=$("run").scrollWidth/2;tx=0}
+function toast(t){tick.unshift({k:"Good",t});tick=tick.slice(0,12);rebuildTick()}
+function pump(){if(G.news.length===newsSeen)return;const fr=G.news.slice(newsSeen);newsSeen=G.news.length;for(const n of fr){tick.unshift(n);if(n.k==="Dump"&&panel!=="stock")badge++}tick=tick.slice(0,12);rebuildTick();const b=$("badge");b.hidden=!badge;b.textContent=badge}
+// 卡片
+function card(ban,title,body,btn,cb,color){$("cB").textContent=ban;$("cB").style.background=color||"#c8604c";$("cT").textContent=title;$("cD").textContent=body;$("cBtn").textContent=btn;cardCb=cb;const c=document.querySelector(".card");c.style.animation="none";void c.offsetWidth;c.style.animation="";$("ov").classList.add("on")}
+$("cBtn").onclick=()=>{sfx.click();$("ov").classList.remove("on");const cb=cardCb;cardCb=null;if(cb)cb();dirty=true};
+function end(){if($("ov").classList.contains("on"))return;(G.win?sfx.win:sfx.boom)();const r=rank();let b=G.why+"\n\n";r.forEach((i,k)=>{b+=(k+1)+". 公司 "+LET[i]+(i===P?"（你）":"")+"："+(G.C[i].alive?"总资产 "+f0(worth(i))+(G.C[i].ctrl>=0?"，被 "+LET[G.C[i].ctrl]+" 收购":""):"破产")+"\n"});
+  card(G.win?"胜利":"结束",G.win?"整座岛都是你的":"这局输了",b,"再来一局",()=>{begin();$("title").classList.remove("off")},G.win?"#4f9474":"#c8604c")}
+function begin(){newGame();timer=0;paused=true;started=false;selected=0;shownEv=0;newsSeen=0;badge=0;tick=[];shownCash=G.C[P].cash;schedAi();closePanel();staticWorld();animWorld();ambient();pinsWorld();fitView();dirty=true}
+(function(){try{const c=document.createElement("canvas");c.width=c.height=160;const x=c.getContext("2d"),im=x.createImageData(160,160);for(let i=0;i<im.data.length;i+=4){const v=200+Math.random()*55;im.data[i]=v;im.data[i+1]=v*.97;im.data[i+2]=v*.92;im.data[i+3]=255}x.putImageData(im,0,0);$("grain").style.backgroundImage=`url(${c.toDataURL()})`}catch(e){}})();
+(function(){let d="";for(let k=0;k<6;k++){const a=-Math.PI/2+k*Math.PI/3;d+=`<g transform="translate(${(Math.cos(a)*44).toFixed(1)} ${(Math.sin(a)*44).toFixed(1)})"><circle r="12" fill="${COL[k]}" stroke="#3b3029" stroke-width="3"/>${emb(k,.75)}</g>`}$("logoDots").innerHTML=d})();
+$("howB").onclick=()=>{sfx.click();const o=$("how").classList.toggle("on");$("howB").setAttribute("aria-expanded",o)};
+$("go").onclick=()=>{sfx.win();$("title").classList.add("off");started=true;paused=false;if(wide())openPanel("ops")};
+function loop(now){const dt=Math.min(.25,(now-last)/1000);last=now;const open=$("ov").classList.contains("on");
+  if(started&&!paused&&!G.over&&!open){const before=Math.ceil(CYCLE-timer);timer+=dt*speed;if(Math.ceil(CYCLE-timer)!==before&&CYCLE-timer<=3.5&&CYCLE-timer>0)sfx.tick();
+    for(let i=1;i<N;i++)if(!aiDone[i]&&timer>=aiAt[i]){aiDone[i]=true;if(G.C[i].alive&&G.C[i].ctrl!==P){aiStock(i);dirty=true}}
+    if(timer>=CYCLE){timer=0;const cy=G.cycle,was=G.C.map(c=>c.alive),wasCtrl=G.C.map(c=>c.ctrl);const r=settle();schedAi();
+      if(r&&G.C[P].alive){const p=r.after-r.before;fx.pop(P,sg(p),p>=0?"":"bad");if(r.div>0){fx.coins(Math.min(10,3+Math.round(r.div/30)));setTimeout(()=>fx.pop(P,"分红 +"+f0(r.div),"blue"),380)}(p>=0?sfx.coin:sfx.lose)();
+        add(p>=0?"Good":"Warning","第 "+cy+" 周期结算：现金 "+sg(p)+"（卖给下家 "+r.sold+" 件，分红 +"+f0(r.div)+"）")}
+      let died=false;G.C.forEach((c,i)=>{if(was[i]&&!c.alive){died=true;fx.pop(i,"破产","bad");crowd(i,true,7)}});if(died){fx.shake();sfx.boom()}
+      staticWorld();animWorld();
+      if(G.over)setTimeout(end,900);
+      else if(G.evSerial!==shownEv){shownEv=G.evSerial;sfx.alarm();if(G.ev==="人才流失"&&G.evT>=0)crowd(G.evT,true,4);setTimeout(()=>card("突发事件 · 第 "+G.cycle+" 周期",G.ev,G.evd+"\n\n股价影响已经生效，生产影响持续到下次结算。","知道了",null),died?700:0)}
+      dirty=true}}
+  {const tgt=$("title").classList.contains("off")?0:1;if(menuK!==tgt){menuK+=Math.sign(tgt-menuK)*Math.min(Math.abs(tgt-menuK),dt/1.3);fitView();if(menuK===0||menuK===1)pinsWorld()}}
+  moveTrucks(dt*(started&&!paused&&!G.over?Math.min(speed,2):0.0001));hud(dt);pump();if(tw>0){tx-=dt*70;if(-tx>=tw)tx+=tw;$("run").style.transform=`translateX(${tx+70}px)`}
+  if(dirty){dirty=false;pinsWorld();renderPanel()}
+  requestAnimationFrame(loop)}
+setInterval(()=>{dirty=true},700);
+begin();requestAnimationFrame(loop);
+window.__cr={get G(){return G},toScreen,SITE,animWorld,staticWorld,pinsWorld,fx,crowd};
+}
+</script>
+</body>
+</html>
