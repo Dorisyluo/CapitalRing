@@ -338,6 +338,18 @@ body:has(#title:not(.off)) #L2{opacity:0}
 .tick .run{height:32px;line-height:32px;font-size:13.5px;color:#e6dccb}
 .tick::after{content:"";position:absolute;right:0;top:0;bottom:0;width:40px;background:linear-gradient(90deg,rgba(22,30,34,0),rgba(22,30,34,.95));border-radius:0 16px 16px 0}
 .dock{bottom:calc(var(--sb) + 54px)}
+
+/* 股价走势图 */
+.mkt{margin:2px 0 10px;padding:10px 10px 6px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08);cursor:pointer}
+.mkt .mh{display:flex;align-items:center;gap:7px;min-height:22px;font-size:13px;margin:0 2px 4px}
+.mkt .mh b{font-size:14px}.mkt .mh .num{font:700 17px Fredoka,"Noto Sans SC",sans-serif}
+.mkt .mhi{margin-left:auto;font-size:11.5px;color:#b9ae9e;white-space:nowrap}.mkt .mh b{white-space:nowrap}
+.mkt .mc{display:block;width:100%;height:auto;overflow:hidden}
+.mkt .ax{font:600 9px Fredoka,"Noto Sans SC",sans-serif;fill:#9d9384}
+.mkt .mx{display:flex;justify-content:space-between;font-size:10.5px;color:#8f8576;margin:2px 44px 0 6px}
+.srow .spk{margin-left:auto;align-self:center;flex:none}
+.srow{cursor:pointer;border-radius:12px;transition:background .15s}
+.srow.sel{background:rgba(232,189,92,.1);box-shadow:inset 3px 0 0 #e8bd5c;padding-left:8px;margin-left:-8px}
 /* 底部按钮：和右上角同一套的深色圆钮 + 暖白线性图标 */
 .dock{gap:14px}
 .dock button{width:66px;height:66px;border-radius:50%;background:rgba(28,36,40,.74);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 20px rgba(10,20,25,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;transition:transform .12s,background .12s}
@@ -384,6 +396,7 @@ const EMB=["M0-10.5l3 6.4 7 .9-5.1 4.8 1.3 6.9L0 6.1l-6.2 3.4 1.3-6.9-5.1-4.8 7-
 const emb=(i,sc=1,fill="#fff")=>`<path d="${EMB[i]}" fill="${fill}" stroke-linejoin="round" transform="scale(${sc})"/>`;
 const embTag=(i,sz=18)=>`<svg viewBox="-14 -14 28 28" width="${sz}" height="${sz}" style="vertical-align:-3px;flex:none"><circle r="13" fill="${COL[i]}" stroke="#3b3029" stroke-width="2"/>${emb(i,.85)}</svg>`;
 const COL=["#d8695a","#e2a04f","#d9bf58","#62ab83","#5c9bcb","#9a82c4"];
+const UPC="#5aa37f",DNC="#d8695a";
 const F=200/12; // 显示用金额倍率：商城价 12 → 200，全部显示为整数
 const K={StartCash:540,ProdPerEmp:.30,MarketPrice:12,Storage:.25,Wear:.035,RepairFull:264,Upgrade:450,Hire:3.6,Fire:3,FireHit:.006,HireGain:.0015,Yield:.05,Impact:.012,Interest:.10,Bank:-300,Intel:78,EventEvery:10,MaxCycles:40};
 let G;const rnd=Math.random;
@@ -824,7 +837,7 @@ function pinsWorld(){
     s+=`<circle r="14.5" fill="${c.alive?col:"#a8a29a"}"/><circle r="14.5" fill="url(#medG)"/>${emb(i,.95)}<path d="M-22-13A25 25 0 0 1 3-25" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>`;
     if(c.alive){
       const H=G.hist[i],b=H[H.length-2]||H[0],ch=c.px/b-1;
-      if(Math.abs(ch)>.004){const upw=ch>0;s+=`<g transform="translate(25 -20)"><circle cy="2" r="11" fill="#7d6a52"/><circle r="11" fill="${upw?"#c8604c":"#4f9474"}" stroke="#fbf1dc" stroke-width="2.2"/><path d="${upw?"M0-5L5 2H-5Z":"M0 5L5-2H-5Z"}" fill="#fff"/></g>`}
+      if(Math.abs(ch)>.004){const upw=ch>0;s+=`<g transform="translate(25 -20)"><circle cy="2" r="11" fill="#7d6a52"/><circle r="11" fill="${upw?UPC:DNC}" stroke="#fbf1dc" stroke-width="2.2"/><path d="${upw?"M0-5L5 2H-5Z":"M0 5L5-2H-5Z"}" fill="#fff"/></g>`}
       if(i===top)s+=`<g transform="translate(0 -37)"><path d="M-12 6L-14-6-6 0 0-9 6 0 14-6 12 6Z" fill="#7d5a20"/><path d="M-12 4L-14-8-6-2 0-11 6-2 14-8 12 4Z" fill="#f0c55e" stroke="#fbf1dc" stroke-width="1.6" stroke-linejoin="round"/><circle cy="-11" r="2" fill="#fff6d8"/></g>`;
       if(i!==P&&c.ctrl!==P&&G.hold[P][i]+G.pool[i]>50&&unlocked())s+=`<g transform="translate(-26 -20)"><circle cy="2" r="11" fill="#7d6a52"/><circle r="11" fill="#e8bd5c" stroke="#fbf1dc" stroke-width="2.2"/><path d="M0-6.5l1.9 4 4.4.5-3.3 3 .9 4.3L0 3.1-3.9 5.3l.9-4.3-3.3-3 4.4-.5z" fill="#3b3029"/></g>`;
       // 情绪：赚钱=金币，缺钱=汗滴
@@ -919,23 +932,49 @@ $("world").addEventListener("click",e=>{const g=e.target.closest(".bld");if(!g){
 function qtyHtml(){return[1,5,10].map(q=>`<button data-q="${q}" class="${q===qty?"on":""}">×${q}</button>`).join("")}
 document.addEventListener("click",e=>{const b=e.target.closest(".qty button");if(!b)return;qty=+b.dataset.q;sfx.click();$("qty").innerHTML=panel==="stock"?qtyHtml():"";$("qty2").innerHTML=qtyHtml()});
 
+
+// ===== 股价走势图：面板顶部是六家公司的总图，每行右侧是迷你走势；点一行就在总图里单独看它 =====
+let chartSel=-1;
+function series(i){const c=G.C[i],H=G.hist[i];let a=H.slice();const d=a.indexOf(0);if(d>=0)a=a.slice(0,Math.max(1,d));else if(c.alive)a.push(c.px);return a}
+function spark(i){const a=series(i).slice(-13);if(a.length<2)return"";const W=64,Hh=22,lo=Math.min(...a),hi=Math.max(...a),r=(hi-lo)||1;
+  const p=a.map((v,k)=>[(k/(a.length-1)*W).toFixed(1),(Hh-2-(v-lo)/r*(Hh-4)).toFixed(1)]),col=COL[i];
+  return`<svg class="spk" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" aria-hidden="true"><path d="M0 ${Hh}L${p.map(q=>q.join(" ")).join("L")}L${W} ${Hh}Z" fill="${col}" opacity=".16"/><polyline points="${p.map(q=>q.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${p[p.length-1][0]}" cy="${p[p.length-1][1]}" r="2.2" fill="${col}"/></svg>`}
+function marketChart(){const W=320,Hh=128,L=6,R=40,T=10,B=10;const all=[...Array(N)].map((_,i)=>series(i)),n=Math.max(...all.map(a=>a.length));
+  const sel=chartSel>=0&&all[chartSel].length?chartSel:-1,scope=sel>=0?[all[sel]]:all;let lo=Math.min(...scope.flat()),hi=Math.max(...scope.flat());
+  const pad=(hi-lo)*.12||hi*.1||1;lo=Math.max(0,lo-pad);hi+=pad;const X=k=>L+(n>1?k/(n-1):1)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(Hh-T-B);
+  let g="";for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,y=Y(v).toFixed(1);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".07"/><text x="${W-R+6}" y="${(+y+3.5).toFixed(1)}" class="ax">${f0(v)}</text>`}
+  // 一周期一格的细竖线，每 10 周期深一点
+  for(let k=0;k<n;k+=Math.max(1,Math.ceil(n/12))){const x=X(k).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${Hh-B}" stroke="#fff" stroke-opacity="${(k+1)%10===0?.08:.035}"/>`}
+  const line=(i,a,on)=>{if(!a.length)return"";const p=a.map((v,k)=>X(k).toFixed(1)+","+Y(v).toFixed(1)),last=p[p.length-1].split(","),c=G.C[i];
+    let s=on?`<path d="M${X(0).toFixed(1)} ${Hh-B}L${p.join("L")}L${last[0]} ${Hh-B}Z" fill="url(#mg${i})"/>`:"";
+    s+=`<polyline points="${p.join(" ")}" fill="none" stroke="${COL[i]}" stroke-width="${on?2.6:1.6}" stroke-linejoin="round" stroke-linecap="round" opacity="${sel<0||on?1:.22}"/>`;
+    if(c.alive)s+=`<circle cx="${last[0]}" cy="${last[1]}" r="${on?4:2.6}" fill="${COL[i]}" stroke="#1c2428" stroke-width="1.5" opacity="${sel<0||on?1:.3}"/>`;
+    else s+=`<path d="M${+last[0]-3} ${+last[1]-3}l6 6m0-6l-6 6" stroke="${COL[i]}" stroke-width="1.6" opacity="${sel<0||on?.9:.25}"/>`;return s};
+  let lines="";for(let i=0;i<N;i++)if(i!==sel)lines+=line(i,all[i],false);if(sel>=0)lines+=line(sel,all[sel],true);
+  const defs=[...Array(N)].map((_,i)=>`<linearGradient id="mg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COL[i]}" stop-opacity=".35"/><stop offset="1" stop-color="${COL[i]}" stop-opacity="0"/></linearGradient>`).join("");
+  let head;if(sel>=0){const a=all[sel],c=G.C[sel],ch=a.length>1?(a[a.length-1]/a[0]-1)*100:0;
+    head=`<div class="mh">${embTag(sel,16)}<b>Company ${LET[sel]}</b><span class="num">${c.alive?f0(c.px):"—"}</span><span class="chip" style="background:${ch>=0?UPC:DNC}">${ch>=0?"▲":"▼"}${Math.abs(ch).toFixed(0)}%</span><span class="mhi">Hi ${f0(Math.max(...a))} · Lo ${f0(Math.min(...a))}</span></div>`}
+  else head=`<div class="mh"><b>Share prices</b><span class="mhi">Tap a company to focus on it</span></div>`;
+  return`<div class="mkt${sel>=0?" one":""}" data-chart="1">${head}<svg viewBox="0 0 ${W} ${Hh}" class="mc" role="img" aria-label="Share prices of the six companies"><defs>${defs}<clipPath id="mclip"><rect x="0" y="${T-4}" width="${W-R+5}" height="${Hh-T-B+8}"/></clipPath></defs>${g}<g clip-path="url(#mclip)">${lines}</g></svg><div class="mx"><span>Cycle 1</span><span>Now</span></div></div>`}
 function stocksHtml(){
   if(!unlocked())return`<p class="note" style="text-align:center;padding:30px 0">The stock market opens after the first settlement</p>`;
-  const me=G.C[P];let h=`<div class="lgd"><span><i style="background:${COL[P]}"></i>Yours</span><span><i style="background:#fff"></i>For sale</span><span><i style="background:#8c7e72"></i>Others</span><span><i class="tk"></i>50% mark</span></div>`;
+  const me=G.C[P];let h=marketChart()+`<div class="lgd"><span><i style="background:${COL[P]}"></i>Yours</span><span><i style="background:#fff"></i>For sale</span><span><i style="background:#8c7e72"></i>Others</span><span><i class="tk"></i>50% mark</span></div>`;
   for(let i=0;i<N;i++){const c=G.C[i],H=G.hist[i],b=H.length>=2?H[H.length-2]:H[0],ch=b>0?(c.px/b-1)*100:0,mine=G.hold[P][i];
     let bar="",own;
     if(!c.alive)own="Bankrupt";else if(visible(i)){for(let k=0;k<N;k++)if(G.hold[k][i])bar+=`<i style="width:${G.hold[k][i]}%;background:${COL[k]}"></i>`;if(G.pool[i])bar+=`<i style="width:${G.pool[i]}%;background:#fff"></i>`;own=""}
     else{bar=`<i style="width:${mine}%;background:${COL[P]}"></i><i style="width:${G.pool[i]}%;background:#fff"></i>`;own="Other holders unknown"}
     const tag=i===P?"You":c.ctrl===P?"Owned":c.alive&&mine+G.pool[i]>50?"Can take":"";
     const cb=c.alive&&me.alive&&G.pool[i]>0,cs=c.alive&&me.alive&&mine>0;
-    h+=`<div class="srow${c.alive?"":" dead"}"><svg viewBox="-30 -30 60 60" width="46" height="46">${c.alive?`<circle r="28" fill="#232c30"/>`+ring(i,23,7):""}<circle r="15.5" fill="${c.alive?COL[i]:"#a8a29a"}" stroke="#3b3029" stroke-width="2"/>${emb(i,1)}</svg><div>
+    h+=`<div class="srow${c.alive?"":" dead"}${chartSel===i?" sel":""}" data-row="${i}"><svg viewBox="-30 -30 60 60" width="46" height="46">${c.alive?`<circle r="28" fill="#232c30"/>`+ring(i,23,7):""}<circle r="15.5" fill="${c.alive?COL[i]:"#a8a29a"}" stroke="#3b3029" stroke-width="2"/>${emb(i,1)}</svg><div>
       <div class="nm">${embTag(i,16)}Company ${LET[i]}${tag?`<span class="tag">${tag}</span>`:""}</div>
-      <div class="pr"><b>${c.alive?f0(c.px):"—"}</b><span class="chip" style="background:${ch>=0?"#c8604c":"#4f9474"}">${ch>=0?"▲":"▼"}${Math.abs(ch).toFixed(1)}%</span></div>
+      <div class="pr"><b>${c.alive?f0(c.px):"—"}</b><span class="chip" style="background:${ch>=0?UPC:DNC}">${ch>=0?"▲":"▼"}${Math.abs(ch).toFixed(1)}%</span>${spark(i)}</div>
       <div class="mt"><span style="color:#ef5a4c">■</span> ${i===P?"Own":"You"} <b>${mine}</b> · <span style="color:#bbb">□</span> Float <b>${G.pool[i]}</b>${own?" · ?":""}</div></div>
       <div class="ac"><button class="tb red" data-a="b" data-t="${i}" ${cb?"":"disabled"} aria-label="Buy"><svg class="bi" style="width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><use href="#ic-cart"/></svg>Buy</button><button class="tb green" data-a="s" data-t="${i}" ${cs?"":"disabled"} aria-label="Sell"><svg class="bi" style="width:18px;height:18px"><use href="#ic-coin"/></svg>Sell</button></div></div>`}
   return h;
 }
-function onStock(e){const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const t=+b.dataset.t,r=b.dataset.a==="b"?buy(P,t,qty):sell(P,t,qty);
+function onStock(e){const b=e.target.closest("[data-a]");
+  if(!b){const row=e.target.closest("[data-row]"),ch=e.target.closest("[data-chart]");if(row||ch){chartSel=row&&+row.dataset.row!==chartSel?+row.dataset.row:-1;sfx.click();renderPanel()}return}
+  if(b.disabled)return;const t=+b.dataset.t,r=b.dataset.a==="b"?buy(P,t,qty):sell(P,t,qty);
   if(r.startsWith("Bought")){sfx.buy();fx.pop(t,"+"+r.split(" ")[2]+" shares","blue")}else if(r.startsWith("Sold")){sfx.sell();fx.pop(P,"+"+r.split("earned ")[1])}else sfx.lose();
   toast(r);if(G.over)setTimeout(end,600);dirty=true}
 $("stocksSide").onclick=onStock;
