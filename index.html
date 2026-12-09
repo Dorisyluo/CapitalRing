@@ -368,6 +368,20 @@ body:has(#title:not(.off)) #L2{opacity:0}
 .dial.src .seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:#d9cfbf;font:700 13.5px "Noto Sans SC",Nunito,sans-serif;cursor:pointer;padding:4px 6px}
 .dial.src .seg button.on{background:#e8bd5c;color:#2a2018}
 .dial.src .seg button:disabled{opacity:.35;cursor:default}
+
+/* 挂单 */
+.ord{margin:-2px 0 12px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.08)}
+.ord .oh{font-weight:700;font-size:14px;margin-bottom:6px}.ord .oh small{font-weight:500;color:#9d9384;font-size:11.5px;margin-left:6px}
+.ord .orow{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}
+.ord .ol{font-size:13px;color:#d9cfbf}.ord .dn2{color:var(--dnc)}.ord .up2{color:var(--upc)}
+.ord .ost{display:inline-flex;align-items:center;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.ord .ost button{width:30px;height:32px;border:0;background:none;color:#f3ead8;font-size:18px;cursor:pointer}
+.ord .ost b{min-width:44px;text-align:center;font:600 14px Fredoka,"Noto Sans SC",sans-serif}
+.ord .ogo{margin-left:auto;height:34px;padding:0 12px;border-radius:10px;border:0;font:700 13px "Noto Sans SC",Nunito,sans-serif;cursor:pointer;color:#fff}
+.ord .ogo.b{background:#c8604c}.ord .ogo.s{background:#4f9474}.ord .ogo:disabled{opacity:.35;cursor:default}
+.ord .oact{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;border-radius:10px;background:rgba(232,189,92,.1);font-size:12.5px}
+.ord .oact button{margin-left:auto;border:1px solid rgba(255,255,255,.2);background:none;color:#f3ead8;border-radius:8px;padding:3px 10px;cursor:pointer;font-size:12px}
+.otag{color:#e8bd5c!important}
 /* 底部按钮：和右上角同一套的深色圆钮 + 暖白线性图标 */
 .dock{gap:14px}
 .dock button{width:66px;height:66px;border-radius:50%;background:rgba(28,36,40,.74);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 20px rgba(10,20,25,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;transition:transform .12s,background .12s}
@@ -421,7 +435,7 @@ let G;const rnd=Math.random;
 const ratioOf=p=>p==="greedy"?.98:p==="cautious"?.85:p==="raider"?.93:.92;
 function newGame(){
   const pers=["steady","greedy","cautious","raider","steady"];for(let i=4;i>0;i--){const j=Math.floor(rnd()*(i+1));[pers[i],pers[j]]=[pers[j],pers[i]]}
-  G={C:[],hold:[...Array(N)].map(()=>Array(N).fill(0)),pool:Array(N).fill(0),cycle:1,mm:1,wage:.54,infl:.006,news:[],rep:null,over:false,win:false,why:"",intel:Array(N).fill(false),ev:"",evd:"",evSerial:0,hist:[...Array(N)].map(()=>[]),k:[...Array(N)].map(()=>[]),cur:[],cost:Array(N).fill(0),divs:Array(N).fill(0)};
+  G={C:[],hold:[...Array(N)].map(()=>Array(N).fill(0)),pool:Array(N).fill(0),cycle:1,mm:1,wage:.54,infl:.006,news:[],rep:null,over:false,win:false,why:"",intel:Array(N).fill(false),ev:"",evd:"",evSerial:0,hist:[...Array(N)].map(()=>[]),k:[...Array(N)].map(()=>[]),cur:[],cost:Array(N).fill(0),divs:Array(N).fill(0),orders:[]};
   for(let i=0;i<N;i++){const p=i?pers[i-1]:"player";G.C.push({id:i,alive:true,cash:K.StartCash,emp:100,equip:1,tech:1,goods:24,plan:24,lastPlan:24,lastProd:24,lastSold:0,price:Math.round(K.MarketPrice*ratioOf(p)*F)/F,px:0,neg:0,ctrl:-1,pers:p,ratio:ratioOf(p),capMod:1,death:-1,dAvg:0,manual:i===0});G.hold[i][i]=SH}
   for(const c of G.C){c.px=fair(c);G.hist[c.id].push(c.px)}
   G.cur=G.C.map(c=>({o:c.px,h:c.px,l:c.px,v:0}));G.nextEv={c:2,t:14};
@@ -1019,6 +1033,23 @@ function spark(i){const a=series(i).slice(-13);if(a.length<2)return"";const W=64
   const p=a.map((v,k)=>[(k/(a.length-1)*W).toFixed(1),(Hh-2-(v-lo)/r*(Hh-4)).toFixed(1)]),col=COL[i];
   return`<svg class="spk" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" aria-hidden="true"><path d="M0 ${Hh}L${p.map(q=>q.join(" ")).join("L")}L${W} ${Hh}Z" fill="${col}" opacity=".16"/><polyline points="${p.map(q=>q.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${p[p.length-1][0]}" cy="${p[p.length-1][1]}" r="2.2" fill="${col}"/></svg>`}
 
+
+// ===== 挂单：跌到某价自动买、涨到某价自动卖。一直有效，直到成交完或撤单 =====
+let ordDraft={},ordSeq=0;
+function fillOrders(){if(!G.orders.length||!unlocked())return;let hit=false;
+  for(const o of G.orders){const c=G.C[o.t];if(!c.alive){o.done=true;continue}
+    if(o.side==="b"){let k=0,paid=0;while(o.left>0&&c.px<=o.px+1e-9&&G.pool[o.t]>0&&G.C[P].cash>=c.px){const pp=c.px;const r=buy(P,o.t,1);if(!r.startsWith("Bought"))break;k++;paid+=pp;o.left--}
+      if(k){hit=true;o.got+=k;add("Good","Order filled: bought "+k+" shares of "+L(c)+" at avg "+f0(paid/k));fx.pop(o.t,"+"+k+" shares","blue");sfx.buy()}}
+    else{let k=0,got=0;while(o.left>0&&c.px>=o.px-1e-9&&G.hold[P][o.t]>0){const pp=c.px;const r=sell(P,o.t,1);if(!r.startsWith("Sold"))break;k++;got+=pp;o.left--}
+      if(k){hit=true;o.got+=k;add("Good","Order filled: sold "+k+" shares of "+L(c)+" at avg "+f0(got/k));fx.pop(P,"+"+f0(got));sfx.sell()}}
+    if(o.left<=0)o.done=true}
+  const n=G.orders.length;G.orders=G.orders.filter(o=>!o.done);if(hit||n!==G.orders.length){dirty=true;if(G.over)setTimeout(end,600)}}
+function orderBox(i){const c=G.C[i];if(!c.alive)return"";const d=ordDraft[i]||(ordDraft[i]={bp:Math.round(c.px*.9*F),bq:10,sp:Math.round(c.px*1.1*F),sq:10});
+  const mine=G.orders.filter(o=>o.t===i);const st=(k,v,unit)=>`<span class="ost"><button data-a="od" data-k="${k}" data-d="-1" data-t="${i}">−</button><b>${v}${unit||""}</b><button data-a="od" data-k="${k}" data-d="1" data-t="${i}">+</button></span>`;
+  return`<div class="ord"><div class="oh">Limit orders <small>fill by themselves at your price, until cancelled</small></div>
+    <div class="orow"><span class="ol dn2">Down to</span>${st("bp",d.bp)}<span class="ol">buy</span>${st("bq",d.bq)}<button class="ogo b" data-a="ob" data-t="${i}">Place buy</button></div>
+    <div class="orow"><span class="ol up2">Up to</span>${st("sp",d.sp)}<span class="ol">sell</span>${st("sq",d.sq)}<button class="ogo s" data-a="os" data-t="${i}"${G.hold[P][i]?"":" disabled"}>Place sell</button></div>
+    ${mine.map(o=>`<div class="oact"><span>${o.side==="b"?"▼ down to "+f0(o.px)+", buy "+(o.got+o.left):"▲ up to "+f0(o.px)+", sell "+(o.got+o.left)}${o.got?" · filled "+o.got:""}</span><button data-a="oc" data-id="${o.id}">Cancel</button></div>`).join("")}</div>`}
 function kChart(i){const c=G.C[i],all=G.k[i].slice();if(c.alive&&G.cur[i])all.push({...G.cur[i],h:Math.max(G.cur[i].h,c.px),l:Math.min(G.cur[i].l,c.px),c:c.px,live:1});
   const ks=all.slice(-30),n=Math.max(ks.length,8),W=320,Hh=150,L=4,R=40,T=8,PB=100,VT=110,VB=142;
   if(!ks.length)return"";let lo=Math.min(...ks.map(k=>k.l)),hi=Math.max(...ks.map(k=>k.h));const pad=(hi-lo)*.1||hi*.06||1;lo=Math.max(0,lo-pad);hi+=pad;
@@ -1052,7 +1083,7 @@ function marketChart(){const W=320,Hh=128,L=6,R=40,T=10,B=10;const all=[...Array
   let head;if(sel>=0){const a=all[sel],c=G.C[sel],ch=a.length>1?(a[a.length-1]/a[0]-1)*100:0;
     head=`<div class="mh">${embTag(sel,16)}<b>Company ${LET[sel]}</b><span class="num">${c.alive?f0(c.px):"—"}</span><span class="chip" style="background:${ch>=0?UPC:DNC}">${ch>=0?"▲":"▼"}${Math.abs(ch).toFixed(0)}%</span><span class="mhi">Hi ${f0(Math.max(...a))} · Lo ${f0(Math.min(...a))}</span></div>`}
   else head=`<div class="mh"><b>Share prices</b><span class="mhi">Tap a company to focus on it</span></div>`;
-  if(sel>=0)return`<div class="mkt one" data-chart="1">${head}${kChart(sel)}<div class="mx"><span>Last ${Math.min(30,G.k[sel].length+1)} cycles</span><span>Tap here for all six</span></div>${posLine(sel)}</div>`;
+  if(sel>=0)return`<div class="mkt one" data-chart="1">${head}${kChart(sel)}<div class="mx"><span>Last ${Math.min(30,G.k[sel].length+1)} cycles</span><span>Tap here for all six</span></div>${posLine(sel)}</div>${unlocked()?orderBox(sel):""}`;
   return`<div class="mkt${sel>=0?" one":""}" data-chart="1">${head}<svg viewBox="0 0 ${W} ${Hh}" class="mc" role="img" aria-label="Share prices of the six companies"><defs>${defs}<clipPath id="mclip"><rect x="0" y="${T-4}" width="${W-R+5}" height="${Hh-T-B+8}"/></clipPath></defs>${g}<g clip-path="url(#mclip)">${lines}</g></svg><div class="mx"><span>Cycle 1</span><span>Now</span></div></div>`}
 function stocksHtml(){
   if(!unlocked())return`<p class="note" style="text-align:center;padding:30px 0">The stock market opens after the first settlement</p>`;
@@ -1066,13 +1097,18 @@ function stocksHtml(){
     h+=`<div class="srow${c.alive?"":" dead"}${chartSel===i?" sel":""}" data-row="${i}"><svg viewBox="-30 -30 60 60" width="46" height="46">${c.alive?`<circle r="28" fill="#232c30"/>`+ring(i,23,7):""}<circle r="15.5" fill="${c.alive?COL[i]:"#a8a29a"}" stroke="#3b3029" stroke-width="2"/>${emb(i,1)}</svg><div>
       <div class="nm">${embTag(i,16)}Company ${LET[i]}${tag?`<span class="tag">${tag}</span>`:""}</div>
       <div class="pr"><b>${c.alive?f0(c.px):"—"}</b><span class="chip" style="background:${ch>=0?UPC:DNC}">${ch>=0?"▲":"▼"}${Math.abs(ch).toFixed(1)}%</span>${spark(i)}</div>
-      <div class="mt"><span style="color:#ef5a4c">■</span> ${i===P?"Own":"You"} <b>${mine}</b> · <span style="color:#bbb">□</span> Float <b>${G.pool[i]}</b>${own?" · ?":""}${i!==P&&mine>0&&c.alive?(()=>{const pl=mine*c.px-G.cost[i];return` · <b class="${pl>=0?"up":"dn"}">${pl>=0?"+":"−"}${f0(Math.abs(pl))}</b>`})():""}</div></div>
+      <div class="mt"><span style="color:#ef5a4c">■</span> ${i===P?"Own":"You"} <b>${mine}</b> · <span style="color:#bbb">□</span> Float <b>${G.pool[i]}</b>${own?" · ?":""}${G.orders.some(o=>o.t===i)?` · <b class="otag">Orders ${G.orders.filter(o=>o.t===i).map(o=>(o.side==="b"?"▼":"▲")+f0(o.px)).join(" ")}</b>`:""}${i!==P&&mine>0&&c.alive?(()=>{const pl=mine*c.px-G.cost[i];return` · <b class="${pl>=0?"up":"dn"}">${pl>=0?"+":"−"}${f0(Math.abs(pl))}</b>`})():""}</div></div>
       <div class="ac"><button class="tb red" data-a="b" data-t="${i}" ${cb?"":"disabled"} aria-label="Buy"><svg class="bi" style="width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><use href="#ic-cart"/></svg>Buy</button><button class="tb green" data-a="s" data-t="${i}" ${cs?"":"disabled"} aria-label="Sell"><svg class="bi" style="width:18px;height:18px"><use href="#ic-coin"/></svg>Sell</button></div></div>`}
   return h;
 }
 function onStock(e){const b=e.target.closest("[data-a]");
   if(!b){const row=e.target.closest("[data-row]"),ch=e.target.closest("[data-chart]");if(row||ch){chartSel=row&&+row.dataset.row!==chartSel?+row.dataset.row:-1;sfx.click();renderPanel();const box=e.currentTarget;if(row&&box&&box.scrollTo)box.scrollTo({top:0,behavior:"smooth"});const sh=$("shB");if(row&&sh&&sh.contains(row)===false&&sh.scrollTo)sh.scrollTo({top:0,behavior:"smooth"})}return}
-  if(b.disabled)return;const t=+b.dataset.t,r=b.dataset.a==="b"?buy(P,t,qty):sell(P,t,qty);
+  if(b.disabled)return;const a=b.dataset.a;
+  if(a==="od"){const t=+b.dataset.t,d=ordDraft[t],k=b.dataset.k,dd=+b.dataset.d;if(!d)return;if(k==="bp"||k==="sp")d[k]=Math.max(1,d[k]+dd*5);else d[k]=Math.max(1,Math.min(100,d[k]+dd));sfx.tick();renderPanel();return}
+  if(a==="ob"||a==="os"){const t=+b.dataset.t,d=ordDraft[t];if(!d)return;const side=a==="ob"?"b":"s",px=(side==="b"?d.bp:d.sp)/F,n=side==="b"?d.bq:d.sq;
+    G.orders.push({id:++ordSeq,t,side,px,left:n,got:0});sfx.click();toast((side==="b"?"Buy order placed: down to ":"Sell order placed: up to ")+f0(px)+(side==="b"?", buy ":", sell ")+n);fillOrders();renderPanel();return}
+  if(a==="oc"){const id=+b.dataset.id;G.orders=G.orders.filter(o=>o.id!==id);sfx.click();toast("Order cancelled");renderPanel();return}
+  const t=+b.dataset.t,r=a==="b"?buy(P,t,qty):sell(P,t,qty);
   if(r.startsWith("Bought")){sfx.buy();fx.pop(t,"+"+r.split(" ")[2]+" shares","blue")}else if(r.startsWith("Sold")){sfx.sell();fx.pop(P,"+"+r.split("earned ")[1])}else sfx.lose();
   toast(r);if(G.over)setTimeout(end,600);dirty=true}
 $("stocksSide").onclick=onStock;
@@ -1166,6 +1202,7 @@ function loop(now){const dt=Math.min(.25,(now-last)/1000);last=now;const open=$(
       if(G.over)setTimeout(end,900);
       dirty=true}}
   {const tgt=$("title").classList.contains("off")?0:1;if(menuK!==tgt){menuK+=Math.sign(tgt-menuK)*Math.min(Math.abs(tgt-menuK),dt/1.3);fitView();if(menuK===0||menuK===1)pinsWorld()}}
+  if(started&&!G.over)fillOrders();
   if(G.cur)for(const c of G.C){const cu=G.cur[c.id];if(c.alive&&cu){if(c.px>cu.h)cu.h=c.px;if(c.px<cu.l)cu.l=c.px}}
   moveTrucks(dt*(started&&!paused&&!G.over?Math.min(speed,2):0.0001));hud(dt);pump();if(tw>0){tx-=dt*70;if(-tx>=tw)tx+=tw;$("run").style.transform=`translateX(${tx+70}px)`}
   if(dirty){dirty=false;pinsWorld();renderPanel()}
