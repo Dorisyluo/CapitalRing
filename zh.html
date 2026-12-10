@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest-zh.json">
+<meta name="theme-color" content="#163f48">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="资本环">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <title>资本环</title>
 <meta name="claude:search" content="资本环是一款实时经营收购游戏：六家公司 A 到 F 在一座等距玩具海岛上首尾相连组成供应环。玩家设定产量、给下家的报价和员工，在股市买入对手的流通股，持股过半就收购它。收购全部五家直接获胜，否则 40 个周期后按总资产排名。也能和朋友联机：每位玩家暗中经营一家公司，靠价格、股票异动和聊天猜谁是真人，类似狼人杀。画面是黄昏光照的微缩海岛，货车沿环路运货。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -299,6 +307,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
     <div class="hw"><svg viewBox="0 0 24 24" class="ri"><path d="M4 18h16l1-10-5 4-4-7-4 7-5-4z"/><path d="M4 21h16"/></svg><div><b>获胜</b>收购全部五家直接获胜；否则 40 周期后比总资产。被收购过半或现金崩盘就出局。</div></div>
   </div>
   <div class="ver">6 家公司 · 40 周期 · 约 20 分钟一局</div>
+  <button class="inst" id="instB" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>添加到桌面</button>
 </div></div>
 <div class="ov" id="ov"><div class="card pnl"><div class="ban disp" id="cB"></div><h3 class="disp" id="cT"></h3><div class="bd" id="cD"></div><div class="cbs" id="cBtns"></div></div></div>
 
@@ -379,6 +388,11 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .title .hw b{display:block;color:#f3ead8;font-size:15px;margin-bottom:1px}
 .title .ri{width:28px;height:28px;flex:none;fill:none;stroke:#e8bd5c;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-top:2px}
 .title .ver{margin-top:26px;font-size:12px;color:rgba(243,234,216,.55);letter-spacing:.06em}
+.title .inst{display:inline-flex;align-items:center;gap:7px;margin-top:12px;min-height:40px;padding:0 16px 0 12px;border-radius:999px;border:1px solid rgba(243,234,216,.32);background:rgba(22,30,34,.55);color:#f3ead8;font:700 14px "Noto Sans SC",Nunito,sans-serif;cursor:pointer;pointer-events:auto}
+.title .inst[hidden]{display:none}
+.title .inst svg{width:18px;height:18px;fill:none;stroke:#e8bd5c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.title .inst:focus-visible{outline:2px solid #e8bd5c;outline-offset:2px}
+.ov.top{z-index:60}
 /* 菜单在场时，游戏界面退场，镜头把岛推到右侧 */
 .hud,.dock,.tick,#side,#spd{transition:opacity .6s,transform .6s}
 body:has(#title:not(.off)) :is(.hud,.dock,.tick,#side,#sheet,#spd){opacity:0!important;pointer-events:none!important}
@@ -1291,7 +1305,7 @@ function pump(){const L=G.news.length;if(!L||G.news[L-1].id<=newsSeen)return;con
   for(const n of fr){if(!seeNews(n))continue;any=true;tick.unshift(n);if(n.k==="Dump"&&panel!=="stock")badge++}if(!any)return;tick=tick.slice(0,12);rebuildTick();const b=$("badge");b.hidden=!badge;b.textContent=badge}
 // 卡片
 let cardKind="";
-function closeCard(){$("ov").classList.remove("on");cardKind=""}
+function closeCard(){$("ov").classList.remove("on","top");cardKind=""}
 function card(ban,title,body,btn,cb,color,kind){cardKind=kind||"";$("cB").textContent=ban;$("cB").style.background=color||"#c8604c";$("cT").textContent=title;$("cD").textContent=body;
   const list=typeof btn==="string"?[{t:btn,cb}]:btn,box=$("cBtns");box.innerHTML="";
   list.forEach((o,k)=>{const b=document.createElement("button");b.className="tb disp "+(o.ghost?"ghost":"gold");b.disabled=!!o.dis;b.innerHTML=`<span>${o.t}</span>${o.sub?`<small>${o.sub}${o.dis?" · 现金不足":""}</small>`:""}`;
@@ -1528,6 +1542,18 @@ setInterval(()=>{if(!NET||NET.host||!NET.conn||!NET.code||NET.lost)return;ntx(NE
 addEventListener("pagehide",()=>{if(!NET)return;if(NET.host){for(const p of NET.players)if(p.conn)ntx(p.conn,{t:"bye"})}else if(NET.conn){try{NET.conn.close()}catch(e){}}});
 $("mpB").onclick=()=>{sfx.click();mpPanel()};
 (function(){const r=(QS.get("room")||"").toUpperCase().replace(/[^A-Z]/g,"");if(!r)return;mpPanel(true);if(QS.get("aj")&&store(localStorage,"cr-name"))mpJoin(myName(),r)})();
+
+// ---------- 添加到桌面（安装成 App）和离线 ----------
+(function(){const solo=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,ua=navigator.userAgent,b=$("instB");
+  const iOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),droid=/Android/.test(ua),inApp=/MicroMessenger|QQ\/|Weibo|FBAN|FBAV|Instagram|Line\//.test(ua);
+  let evt=null;if(solo||inFrame)return;
+  if(iOS||droid)b.hidden=false;
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();evt=e;b.hidden=false});
+  addEventListener("appinstalled",()=>{b.hidden=true;evt=null});
+  b.onclick=()=>{sfx.click();if(evt){evt.prompt();evt.userChoice.then(r=>{if(r.outcome==="accepted")b.hidden=true}).catch(()=>{});evt=null;return}
+    const steps=inApp?"先点右上角的「…」，选「在浏览器打开」，再按下面的步骤做。\n\n":"";
+    card("安装","添加到桌面",steps+(iOS?"1. 点 Safari 的「分享」按钮（iPhone 在底部，iPad 在右上角）\n2. 往下找到「添加到主屏幕」\n3. 点「添加」":"点浏览器右上角的菜单（⋮），选「添加到主屏幕」或「安装应用」。")+"\n\n以后从桌面图标打开，就是全屏的资本环。打开过一次之后，单人模式不联网也能玩。",[{t:"知道了"}],null,"#2f8090","inst");$("ov").classList.add("top")}})();
+if("serviceWorker"in navigator&&!inFrame&&(location.protocol==="https:"||location.hostname==="127.0.0.1"||location.hostname==="localhost"))addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 
 window.__cr={get G(){return G},get P(){return P},get NET(){return NET},get HUM(){return HUM},get timer(){return timer},set speed(v){speed=v},snapFor,applyCmd,settle,recontrol,rollEvent,toScreen,SITE,animWorld,staticWorld,pinsWorld,fx,crowd};
 }

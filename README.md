@@ -6,6 +6,12 @@ A real-time business and takeover game on a toy isometric island. Six companies,
 
 **Play / 试玩:** open `index.html` (English) or `zh.html` (中文) in a browser, or use the GitHub Pages link of this repository. The menu has a 中文 / EN switch.
 
+## Add to your home screen
+
+On a phone or tablet, open the web version and tap **Add to Home Screen** at the bottom of the menu (iPhone and iPad: Safari's Share button → Add to Home Screen). It then opens full screen like an app, and after the first launch single-player works without a connection. Online play still needs the internet.
+
+在手机或平板上打开网页版，点菜单底部的 **添加到桌面**（iPhone、iPad：Safari 的「分享」→「添加到主屏幕」）。之后从桌面图标打开就是全屏的，打开过一次后单人模式不联网也能玩；联机仍然需要网络。
+
 ## How to play
 
 - **The supply ring:** buy materials from your supplier, process them and sell to your customer. Everyone plays at once, and the books settle every 30 seconds.
@@ -41,4 +47,4 @@ A real-time business and takeover game on a toy isometric island. Six companies,
 - `index.html` — English edition
 - `zh.html` — 中文版
 
-Each page is a single self-contained HTML file with no build step. It uses Google Fonts, and loads PeerJS from jsDelivr only when you open the online lobby.
+Each page is a single self-contained HTML file with no build step. It uses Google Fonts, and loads PeerJS from jsDelivr only when you open the online lobby. `manifest.json` / `manifest-zh.json`, the icons and `sw.js` make the site installable and let it open offline.
