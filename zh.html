@@ -1118,6 +1118,8 @@ function spark(i){const a=series(i).slice(-13);if(a.length<2)return"";const W=64
 
 // ===== 挂单：跌到某价自动买、涨到某价自动卖。一直有效，直到成交完或撤单 =====
 let ordDraft={},ordSeq=0;
+let stepHold=null;function stepStop(){if(!stepHold)return;clearTimeout(stepHold.tm);clearInterval(stepHold.iv);stepHold=null;dirty=true}
+addEventListener("pointerup",stepStop);addEventListener("pointercancel",stepStop);addEventListener("blur",stepStop);document.addEventListener("visibilitychange",stepStop);
 function fillOrders(){if(!G.orders.length||!unlocked())return;let hit=false;
   for(const o of G.orders){const c=G.C[o.t],h=o.h;if(!c.alive||!isH(h)||!G.C[h].alive){o.done=true;continue}
     if(o.side==="b"){let k=0,paid=0;while(o.left>0&&c.px<=o.px+1e-9&&G.pool[o.t]>0&&G.C[h].cash>=c.px){const pp=c.px;const r=buy(h,o.t,1);if(!r.startsWith("买入"))break;k++;paid+=pp;o.left--}
@@ -1252,8 +1254,9 @@ function bindOps(){
   pl.oninput=()=>{k.plan=+pl.value;k.manual=true;setP(pl);$("pV").innerHTML=k.plan+`<small style="font-size:14px;color:var(--dim)"> / ${cp}</small>`;$("est").textContent="预计进货 "+f0(k.plan*unit)+" · 工资 "+f0(k.emp*G.wage)+"（"+k.emp+" 人）";sfx.tick();sendSet("plan",k.id,k.plan)};
   pr.oninput=()=>{k.price=+pr.value/F;k.manual=true;setP(pr);$("rV").textContent=f0(k.price);const ok=k.price<mkt();$("rH").className="t"+(ok?"":" bad");$("rH").textContent=ok?"低于商城价 "+f0(mkt())+"，下家会买你的货":"不低于商城价 "+f0(mkt())+"，下家会去商城买";sfx.tick();sendSet("price",k.id,k.price)};
   // −/+ 步进：点一下 1 格，按住连续
-  document.querySelectorAll("#shB .stp").forEach(b=>{let tm=null,iv=null;const el=$(b.dataset.t),step=()=>{const v=Math.max(+el.min,Math.min(+el.max,+el.value+ +b.dataset.d));if(v!==+el.value){el.value=v;el.dispatchEvent(new Event("input"))}};
-    const stop=()=>{clearTimeout(tm);clearInterval(iv);tm=iv=null;dirty=true};b.onpointerdown=e=>{e.preventDefault();step();tm=setTimeout(()=>{iv=setInterval(step,70)},350)};b.onpointerup=b.onpointerleave=b.onpointercancel=stop;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();step();dirty=true}}});
+  // +/− 长按连续加减：计时器挂在全局，松手（不管松在哪）、面板重画、切到后台都会停
+  document.querySelectorAll("#shB .stp").forEach(b=>{const id=b.dataset.t,dd=+b.dataset.d,step=()=>{const el=$(id);if(!el){stepStop();return}const v=Math.max(+el.min,Math.min(+el.max,+el.value+dd));if(v!==+el.value){el.value=v;el.dispatchEvent(new Event("input"))}else stepStop()};
+    b.onpointerdown=e=>{e.preventDefault();stepStop();const h={tm:0,iv:0};stepHold=h;step();h.tm=setTimeout(()=>{if(stepHold===h)h.iv=setInterval(step,70)},350)};b.onpointerleave=stepStop;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();step();stepStop()}}});
   pl.onchange=pr.onchange=()=>{dirty=true};
   document.querySelectorAll("#srcSeg button").forEach(b=>b.onclick=()=>{if(b.disabled)return;k.src=b.dataset.s;k.manual=true;sfx.click();sendSet("src",k.id,k.src);renderPanel()});
   $("hire").onclick=()=>act({a:"hire",c:k.id},r=>{if(r.includes("招聘")){sfx.buy();crowd(k.id,false);setTimeout(animWorld,4600)}else sfx.lose();if(r)toast(r);renderPanel()});
@@ -1272,7 +1275,7 @@ function logHtml(){const r=rank();return`<div class="rank">${r.map((i,k)=>`<div>
   <h4 style="margin:14px 0 4px">战报</h4><div class="lg">${G.news.filter(seeNews).slice(-60).reverse().map(n=>`<p class="k-${n.k}"><span class="c">${n.c}</span>${esc(n.t)}</p>`).join("")}</div>`}
 function renderPanel(){
   if(wide()){$("qty2").innerHTML=qtyHtml();const a=document.activeElement;$("stocksSide").innerHTML=stocksHtml()}
-  if(!panel)return;const a=document.activeElement;if(a&&(a.type==="range"||a.classList.contains("stp"))&&$("shB").contains(a))return;
+  if(!panel||stepHold)return;const a=document.activeElement;if(a&&(a.type==="range"||a.classList.contains("stp"))&&$("shB").contains(a))return;
   $("qty").innerHTML=panel==="stock"?qtyHtml():"";
   const B=$("shB");if(panel==="chat"){if(!$("cmsg")){B.onclick=null;B.innerHTML=chatHtml();bindChat()}chatTargets();chatRender();return}B.onclick=null;
   if(panel==="ops"){B.innerHTML=opsHtml();bindOps()}
